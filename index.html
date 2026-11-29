@@ -9046,7 +9046,7 @@ function renderNav() {
     </div>`;
   }).join('') + `
     <div class="sidebar-foot">
-      <span class="ver-pill" title="Which build is live, check this after replacing index.html"><span class="ver-dot"></span><span class="ver-text">v188</span></span>
+      <span class="ver-pill" title="Which build is live, check this after replacing index.html"><span class="ver-dot"></span><span class="ver-text">v189</span></span>
       <button class="icon-btn" id="menuKiesBtn" title="Choose which screens you see">${svgIcon('settings')}</button>
       <button class="icon-btn" id="collapseBtn" title="Collapse menu">${svgIcon('chevron-left')}</button>
     </div>`;
@@ -22362,8 +22362,8 @@ function crmImportRij(r, map) {
 }
 function crmImportModal() {
   const html = `<div class="crm-import">
-    <p class="card-sub" style="margin:0 0 10px">Choose a .csv/.tsv, or copy all cells in Google Sheets (Cmd+A, Cmd+C) and paste below. Columns are matched automatically; check the mapping, then import. Existing leads (same e-mail, phone or name) are skipped.</p>
-    <div class="field-row"><div class="field"><label>File</label><input type="file" id="imBestand" accept=".csv,.tsv,.txt"></div></div>
+    <p class="card-sub" style="margin:0 0 10px">Choose an Excel (.xlsx) or .csv file, or copy all cells in Google Sheets (Cmd+A, Cmd+C) and paste below. Columns are matched automatically; check the mapping, then import. Existing leads (same e-mail, phone or name) are skipped.</p>
+    <div class="field-row"><div class="field"><label>File</label><input type="file" id="imBestand" accept=".csv,.tsv,.txt,.xlsx,.xls,.xlsm,.ods"></div></div>
     <div class="field"><label>Or paste</label><textarea id="imPlak" rows="4" placeholder="Name	Persoon	Status	Email…"></textarea></div>
     <div id="imMapping"></div>
     <div id="imPreview"></div>
@@ -22390,7 +22390,22 @@ function crmImportModal() {
   const mo = document.querySelector('.modal'); if (mo) mo.classList.add('modal-breed');
   window.__crmImport = { kop: [], rijen: [], map: {}, klaar: [], dubbel: 0 };
   const lees = tekst => { const p = crmImportParse(tekst); window.__crmImport.kop = p.kop; window.__crmImport.rijen = p.rijen; window.__crmImport.map = crmImportAutoMap(p.kop); crmImportTekenMapping(); };
-  document.getElementById('imBestand').onchange = e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => lees(String(r.result)); r.readAsText(f, 'utf-8'); };
+  document.getElementById('imBestand').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    if (/\.xlsx?$|\.xlsm$|\.ods$/i.test(f.name)) {
+      /* Excel / Numbers / ODS: eerste tabblad via SheetJS (alleen geladen als het nodig is) */
+      toast('Reading workbook…');
+      try {
+        if (typeof XLSX === 'undefined') await laadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');
+        const buf = await f.arrayBuffer(); const wb = XLSX.read(buf, { type: 'array', cellDates: true });
+        const naamBlad = wb.SheetNames.find(n => /lead|all/i.test(n)) || wb.SheetNames[0];
+        lees(XLSX.utils.sheet_to_csv(wb.Sheets[naamBlad], { FS: '\t', blankrows: false, dateNF: 'dd-mm-yyyy' }));
+        toast(`Sheet "${naamBlad}" loaded${wb.SheetNames.length > 1 ? ` (${wb.SheetNames.length} tabs in the file; the first lead tab is used)` : ''}.`);
+      } catch (err) { toast('Could not read this workbook: ' + (err.message || err)); }
+      return;
+    }
+    const r = new FileReader(); r.onload = () => lees(String(r.result)); r.readAsText(f, 'utf-8');
+  };
   document.getElementById('imPlak').oninput = e => { if ((e.target.value || '').trim().length > 20) lees(e.target.value); };
 }
 function crmImportTekenMapping() {
