@@ -9046,7 +9046,7 @@ function renderNav() {
     </div>`;
   }).join('') + `
     <div class="sidebar-foot">
-      <span class="ver-pill" title="Which build is live, check this after replacing index.html"><span class="ver-dot"></span><span class="ver-text">v190</span></span>
+      <span class="ver-pill" title="Which build is live, check this after replacing index.html"><span class="ver-dot"></span><span class="ver-text">v191</span></span>
       <button class="icon-btn" id="menuKiesBtn" title="Choose which screens you see">${svgIcon('settings')}</button>
       <button class="icon-btn" id="collapseBtn" title="Collapse menu">${svgIcon('chevron-left')}</button>
     </div>`;
@@ -22238,12 +22238,13 @@ const CRM_IMPORT_VELDEN = [
   ['budget', 'Budget', /budget|omzet|revenue/i],
   ['interesse', 'Product interest', /interesse|product|pack|interest/i],
   ['doel', 'Goal / meeting notes', /meeting|samenvatting|doel|goal|summary|intake/i],
+  ['extra', 'Extra notes', /extra|afspraken|bijzonder/i],
 ];
 const CRM_IMPORT_STATUS = [
   [/blacklist|zwarte lijst/i, 'gediskwalificeerd', true],
   [/no ?go|disq|diskw|niet geschikt|unqualified/i, 'gediskwalificeerd', false],
   [/ghost|cancel|annul|lost|verloren|afgewezen|nee\b|niet door/i, 'verloren', false],
-  [/innen|betalen|betaald|won|gewonnen|klant|customer|deal|doorslag|paid|closed/i, 'gewonnen', false],
+  [/innen|betalen|betaald|won|gewonnen|klant|customer|deal|doorslag|voldaan|waarborg|paid|closed/i, 'gewonnen', false],
   [/offer|aanbod|voorstel|proposal/i, 'aanbod', false],
   [/show|verschenen|gesproken|call gehad|attended/i, 'verschenen', false],
   [/no.?show/i, 'no_show', false],
@@ -22254,18 +22255,22 @@ const CRM_IMPORT_STATUS = [
 function crmImportBron(t) {
   t = (t || '').toLowerCase();
   if (!t) return null;
-  if (/meta|facebook|fb|ad\b|advert/.test(t)) return 'meta_ad';
+  if (/meta|facebook|fb|ad\b|advert|marketing/.test(t)) return 'meta_ad';
   if (/insta|social|tiktok|linkedin|dm/.test(t)) return 'instagram';
   if (/youtube|yt/.test(t)) return 'youtube';
   if (/snap/.test(t)) return 'snapchat';
-  if (/referr|doorverw|via /.test(t)) return 'referral';
-  if (/event|netwerk|diamond|mastermind|seminar|avond/.test(t)) return 'event';
-  if (/warm|netwerk|kennis|vriend/.test(t)) return 'warm_netwerk';
+  if (/referr|doorverw|via via|via /.test(t)) return 'referral';
+  if (/crm|inner circle|diamond|warm|kennis|vriend|eigen netwerk/.test(t)) return 'warm_netwerk';
+  if (/event|netwerk|incentive|mastermind|seminar|avond/.test(t)) return 'event';
   return 'overig';
 }
 function crmImportProduct(t) {
   t = (t || '').toLowerCase();
-  if (!t || /onbekend|unknown|^0/.test(t)) return null;
+  if (!t || /onbekend|unknown|^0|^nvt$|^\/$/.test(t)) return null;
+  const eigen = (typeof crmInst === 'function' && (crmInst() || {}).producten) || [];
+  const sleutels = [[/network|netwerk/, 'network'], [/incentive/, 'incentive'], [/diamond/, 'diamond'], [/kasteel/, 'kasteel'], [/1:1|1 op 1|één op één/, '1:1'], [/investeer/, 'investeer'], [/speech/, 'speech'], [/hotel/, 'hotel'], [/marketing/, 'marketing']];
+  for (const [re, k] of sleutels) if (re.test(t)) { const hit = eigen.find(p => p.toLowerCase().includes(k)); if (hit) return hit; }
+  const direct = eigen.find(p => t.includes(p.toLowerCase())); if (direct) return direct;
   if (/marrak|incentive|reis|trip/.test(t)) return 'marrakech';
   if (/diamond|mastermind|platinum|gold|silver|bronze|pack/.test(t)) return 'mastermind';
   return 'overig';
@@ -22331,8 +22336,29 @@ function crmImportRij(r, map) {
     g('interesse') && `Interesse: ${g('interesse')}`,
     g('volgend_contact') && `Next contact: ${g('volgend_contact')}`,
     g('eigenaar') && !crmImportPersoon(g('eigenaar')) && `Owner: ${g('eigenaar')}`,
+    g('extra') && `Extra: ${g('extra')}`,
   ].filter(Boolean).join('\n');
-  const aangemeld = crmImportDatum(g('aangemeld')) || crmImportDatum(g('laatste_contact')) || null;
+  /* comment-regels "dd-mm: tekst" → contactmomenten (vóór de lead, zodat de vroegste datum de aanmelddatum wordt) */
+  const log = []; const cm = g('comment');
+  if (cm) {
+    /* per regel; een regel zonder datum hoort bij de vorige */
+    const delen = [];
+    cm.split(/\r?\n/).map(x => x.trim()).filter(Boolean).forEach(ln => {
+      const m = ln.match(/^(\d{1,2}[-\/.]\d{1,2}(?:[-\/.]\d{2,4})?)\s*[:;\-–]?\s*(.*)$/);
+      if (m && crmImportDatum(m[1])) delen.push({ datum: crmImportDatum(m[1]), tekst: m[2].trim() });
+      else if (delen.length) delen[delen.length - 1].tekst = (delen[delen.length - 1].tekst + ' ' + ln).trim();
+      else delen.push({ datum: null, tekst: ln });
+    });
+    delen.forEach(({ datum, tekst }) => {
+      if (!tekst) return;
+      const tl = tekst.toLowerCase();
+      const type = /gebeld|bellen|belpoging|call|voicemail|gesproken|telefoon/.test(tl) ? 'bellen' : /app|whatsapp/.test(tl) ? 'whatsapp' : /mail|factuur/.test(tl) ? 'email' : 'dm';
+      const uitkomst = /geen gehoor|geen reactie|niet opgenomen|voicemail|geghost|geen antwoord/.test(tl) ? 'geen_reactie' : /geboekt|ingepland|afspraak staat|geclosed|closed|verkocht|betaald/.test(tl) ? 'geboekt' : /geen interesse|afgewezen|niet geïnteresseerd/.test(tl) ? 'afgewezen' : 'reactie';
+      log.push({ type, uitkomst, tijdstip: datum ? datum + 'T12:00:00Z' : null, notitie: tekst.slice(0, 1000) });
+    });
+  }
+  const logData = log.map(x => x.tijdstip).filter(Boolean).sort();
+  const aangemeld = crmImportDatum(g('aangemeld')) || (logData[0] ? logData[0].slice(0, 10) : null) || crmImportDatum(g('laatste_contact')) || null;
   const lead = {
     naam, email: (g('email').match(/[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+/) || [null])[0], telefoon: crmImportTel(g('telefoon')) || null,
     instagram: g('instagram').replace(/^@/, '') || null,
@@ -22340,25 +22366,13 @@ function crmImportRij(r, map) {
     branche: g('branche') ? g('branche').toLowerCase().slice(0, 60) : null,
     doel: g('doel') ? g('doel').slice(0, 2000) : null,
     status: st.status, kill_list: st.kill,
-    setter_id: crmImportPersoon(g('eigenaar')), notitie: notitie || null,
+    setter_id: crmImportPersoon(g('eigenaar')), closer_id: crmImportPersoon(g('eigenaar')), notitie: notitie || null,
     aangemeld_op: aangemeld ? aangemeld + 'T12:00:00Z' : undefined,
-    eerste_contact_op: crmImportDatum(g('laatste_contact')) ? crmImportDatum(g('laatste_contact')) + 'T12:00:00Z' : undefined,
+    eerste_contact_op: logData[0] || (crmImportDatum(g('laatste_contact')) ? crmImportDatum(g('laatste_contact')) + 'T12:00:00Z' : undefined),
     toewijzing: 'hand',
   };
   if (lead.aangemeld_op === undefined) delete lead.aangemeld_op;
   if (lead.eerste_contact_op === undefined) delete lead.eerste_contact_op;
-  /* comment-regels "dd-mm: tekst" → contactmomenten */
-  const log = []; const cm = g('comment');
-  if (cm) {
-    const delen = cm.split(/(?=(?:^|\n|\s)\d{1,2}-\d{1,2}(?:-\d{2,4})?:)/).map(s => s.trim()).filter(Boolean);
-    delen.forEach(d => {
-      const m = d.match(/^(\d{1,2}-\d{1,2}(?:-\d{2,4})?):\s*(.*)$/s);
-      const datum = m ? crmImportDatum(m[1]) : null; const tekst = (m ? m[2] : d).trim();
-      if (!tekst) return;
-      const type = /gebeld|bellen|belpoging|call|voicemail/i.test(tekst) ? 'bellen' : /app|whatsapp/i.test(tekst) ? 'whatsapp' : /mail/i.test(tekst) ? 'email' : 'dm';
-      log.push({ type, tijdstip: datum ? datum + 'T12:00:00Z' : null, notitie: tekst.slice(0, 1000) });
-    });
-  }
   return { lead, log, sleutel: { email: (lead.email || '').toLowerCase(), tel: (lead.telefoon || '').replace(/\D/g, '').slice(-9), naam: naam.toLowerCase() } };
 }
 function crmImportModal() {
@@ -22380,7 +22394,7 @@ function crmImportModal() {
         if (error) throw error;
         n += (data || []).length;
         const logs = [];
-        (data || []).forEach((d, k) => (brok[k].log || []).forEach(c => logs.push({ lead_id: d.id, person_id: brok[k].lead.setter_id || (ME || {}).id, type: c.type, richting: 'uit', doel: 'follow_up', tijdstip: c.tijdstip || d.created_at || new Date().toISOString(), notitie: c.notitie })));
+        (data || []).forEach((d, k) => (brok[k].log || []).forEach(c => logs.push({ lead_id: d.id, person_id: brok[k].lead.setter_id || (ME || {}).id, type: c.type, richting: 'uit', doel: 'follow_up', uitkomst: c.uitkomst || null, tijdstip: c.tijdstip || d.created_at || new Date().toISOString(), notitie: c.notitie })));
         if (logs.length) { const { error: e2 } = await sb.from('crm_contacten').insert(logs); if (!e2) nl += logs.length; }
       } catch (e) { fout += brok.length; console.warn('import', e.message || e); }
       toast(`Importing… ${Math.min(i + 40, st.klaar.length)} / ${st.klaar.length}`);
