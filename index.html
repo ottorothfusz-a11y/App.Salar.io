@@ -6820,6 +6820,66 @@ tr.kf-gekozen td{background:color-mix(in oklab, var(--accent, #2FB36A) 8%, trans
   .crm-grid2, .crm-form, .crm-kv { grid-template-columns: 1fr; } .crm-dubbel { grid-template-columns: 1fr; } .crm-detail-acties, .crm-afspraak-acties { margin-left: 0; width: 100%; }
 }
 
+/* v192: Overview */
+:root { --ov-bar: var(--accent); }
+html[data-merk="salar"] { --ov-bar: #C9A24A; }
+.ov-toolbar { align-items: center; }
+.ov-kpis .kpi-value { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.ov-delta { font-size: 12px; font-weight: 650; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+.ov-delta.op { color: var(--good); } .ov-delta.neer { color: var(--crit); }
+.ov-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 14px; }
+.ov-grid > .card { margin: 0; min-width: 0; }
+.ov-k8 { grid-column: span 8; } .ov-k6 { grid-column: span 6; } .ov-k4 { grid-column: span 4; }
+@media (max-width: 1100px) { .ov-k8, .ov-k4 { grid-column: span 12; } .ov-k6 { grid-column: span 6; } }
+@media (max-width: 720px) { .ov-k6 { grid-column: span 12; } }
+.ov-kop { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.ov-kop .card-title { margin: 0; } .ov-kop .card-sub { margin: 0; }
+.ov-staven { display: grid; grid-template-columns: auto 1fr; gap: 8px; height: 200px; padding-bottom: 20px; }
+.ov-as { position: relative; width: 38px; }
+.ov-as span { position: absolute; right: 0; transform: translateY(50%); font-size: 11px; color: var(--text-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ov-plot { position: relative; display: flex; align-items: flex-end; gap: 4px; border-bottom: 1px solid var(--axis, var(--border)); }
+.ov-lijn { position: absolute; left: 0; right: 0; height: 0; border-top: 1px dashed var(--grid, var(--border-soft)); pointer-events: none; }
+.ov-kol { position: relative; flex: 1; height: 100%; display: flex; align-items: flex-end; justify-content: center; cursor: default; }
+.ov-kol b { display: block; width: min(100%, 30px); min-height: 0; background: var(--ov-bar); opacity: .55; border-radius: 4px 4px 0 0; transition: opacity .15s; }
+.ov-kol b.nu, .ov-kol:hover b { opacity: 1; }
+.ov-kol em { position: absolute; top: 100%; margin-top: 5px; font-style: normal; font-size: 10.5px; color: var(--text-3); white-space: nowrap; }
+.ov-rijen { display: flex; flex-direction: column; gap: 9px; }
+.ov-rij { display: grid; grid-template-columns: minmax(90px, 38%) 1fr auto; align-items: center; gap: 10px; font-size: 13px; }
+.ov-rij.klik { cursor: pointer; } .ov-rij.klik:hover .ov-rij-label { color: var(--text-1); }
+.ov-rij-label { color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 7px; }
+.ov-dot { width: 8px; height: 8px; border-radius: 99px; flex: none; }
+.ov-spoor { height: 8px; background: var(--surface-3); border-radius: 99px; overflow: hidden; }
+.ov-spoor b { display: block; height: 100%; background: var(--ov-bar); border-radius: 99px; }
+.ov-rij-waarde { color: var(--text-1); font-weight: 650; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.ov-rij-waarde small { color: var(--text-3); font-weight: 500; font-size: 11.5px; }
+.ov-tabel-wrap { overflow-x: auto; }
+.ov-tabel { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.ov-tabel th { text-align: right; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--text-3); padding: 0 8px 8px; }
+.ov-tabel th:first-child, .ov-tabel td:first-child { text-align: left; padding-left: 0; }
+.ov-tabel td { text-align: right; padding: 8px; border-top: 1px solid var(--border-soft); color: var(--text-1); white-space: nowrap; }
+.ov-tabel tbody tr { cursor: pointer; } .ov-tabel tbody tr:hover td { background: var(--surface-hover); }
+.ov-leads { display: flex; flex-direction: column; }
+.ov-lead { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; column-gap: 10px; text-align: left; background: none; border: 0; border-top: 1px solid var(--border-soft); padding: 8px 0; cursor: pointer; color: inherit; font: inherit; }
+.ov-lead:first-child { border-top: 0; }
+.ov-lead:hover .ov-lead-naam { color: var(--ov-bar); }
+.ov-lead-naam { font-size: 13.5px; font-weight: 600; color: var(--text-1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ov-lead-meta { grid-row: 2; font-size: 11.5px; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ov-lead-r { grid-row: 1 / span 2; grid-column: 2; align-self: center; font-size: 12px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.ov-meer { margin-top: 8px; }
+.ov-laat { color: var(--crit); }
+.ov-meta-pill { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 600; color: var(--text-2); border: 1px solid var(--border); border-radius: 99px; padding: 5px 11px; background: var(--surface-1); cursor: pointer; white-space: nowrap; }
+.ov-meta-pill i { width: 7px; height: 7px; border-radius: 99px; background: var(--text-3); }
+.ov-meta-pill.aan { cursor: default; color: var(--text-1); } .ov-meta-pill.aan i { background: var(--good); box-shadow: 0 0 0 3px color-mix(in srgb, var(--good) 25%, transparent); }
+.ov-grid .empty-note { padding-left: 0; margin: 4px 0; }
+.ov-tip { position: fixed; z-index: 9999; pointer-events: none; max-width: 280px; background: var(--surface-3); color: var(--text-1); border: 1px solid var(--border); border-radius: 8px; padding: 6px 9px; font-size: 12px; line-height: 1.4; box-shadow: var(--shadow); }
+.ov-stappen { margin: 6px 0 14px; padding-left: 20px; display: flex; flex-direction: column; gap: 12px; font-size: 13px; color: var(--text-2); line-height: 1.5; }
+.ov-stappen b { color: var(--text-1); } .ov-stappen .crm-linkrij { margin-top: 6px; } .ov-stappen textarea { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; width: 100%; }
+/* v192: editor in Salar OS: eigen edits boven de to-do's */
+.ed-blok { margin-bottom: 22px; }
+.ed-bord .kcol { min-width: 230px; }
+.ed-kaart { text-align: left; width: 100%; font: inherit; color: inherit; cursor: pointer; }
+.ed-urgent-kort { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; color: var(--text-1); background: color-mix(in srgb, var(--warn) 12%, var(--surface-1)); border: 1px solid color-mix(in srgb, var(--warn) 35%, var(--border)); border-radius: var(--radius); padding: 9px 12px; margin-bottom: 12px; }
+.ed-urgent-kort svg { color: var(--warn); }
 /* v183: eigen bord — geen 'Clients'-terugknop en geen interne klantstatus */
 html[data-merk="salar"] #backToClients, html[data-merk="salar"] #clientStatusChip{display:none}
 /* v188: to-do bord */
@@ -8078,6 +8138,13 @@ html, body { overscroll-behavior-y: none; }
     </section>
 
     <!-- ================================================== CRM (v180) -->
+    <section class="screen" data-screen="overzicht" hidden>
+      <div class="page-head">
+        <div><div class="eyebrow">Salar Azimi</div><h1 class="page-title">Overview</h1></div>
+        <div class="spacer"></div>
+      </div>
+      <div id="ovBody"></div>
+    </section>
     <section class="screen" data-screen="crm" hidden>
       <div class="page-head">
         <div><div class="eyebrow">Growth</div><h1 class="page-title">CRM</h1></div>
@@ -8847,6 +8914,7 @@ function applyBrand() {
    een ander tabblad, dat scheelt een klik en houdt de balk leesbaar. */
 const NAV = [
   { title: 'Work', items: [
+    ['chart',  'Overview', { screen: 'overzicht' }],   // v192: alleen in een merk (Salar), alleen staf
     ['zap',    'Quick add', { screen: 'quickadd' }, 'mobiel'],   // desktop: knop rechtsboven
     ['users',  'Clients',  { screen: 'clients' }],
     ['kanban', 'Content',  { screen: 'content' }],   // v183: het eigen bord van een merk zonder klanten (Salar)
@@ -8980,6 +9048,9 @@ const navItemWeg = r => !!(r && ((merkProfiel() || {}).navWeg || []).some(w => w
 
 function magScherm(screen) {
   if ((MENU_VERBORGEN || []).includes(screen)) return false;   // jouw eigen keuze
+  if (screen === 'overzicht') return !!merkProfiel() && typeof isStaff === 'function' && isStaff();
+  /* v192: een editor in Salar OS ziet alleen het contentbord en zijn eigen werk */
+  if (merkProfiel() && !echtEigenaar() && typeof effRol === 'function' && effRol() === 'editor') return ['content', 'mijnwerk'].includes(screen);
   if (screen === 'security' && !(typeof isStaff === 'function' && isStaff())) return false;   // Editor Resources-beheer: alleen staf
   if (echtEigenaar()) return true;
   if (GELD_SCHERMEN.includes(screen) && !magGeld()) return false;
@@ -9046,7 +9117,7 @@ function renderNav() {
     </div>`;
   }).join('') + `
     <div class="sidebar-foot">
-      <span class="ver-pill" title="Which build is live, check this after replacing index.html"><span class="ver-dot"></span><span class="ver-text">v191</span></span>
+      <span class="ver-pill" title="Which build is live, check this after replacing index.html"><span class="ver-dot"></span><span class="ver-text">v192</span></span>
       <button class="icon-btn" id="menuKiesBtn" title="Choose which screens you see">${svgIcon('settings')}</button>
       <button class="icon-btn" id="collapseBtn" title="Collapse menu">${svgIcon('chevron-left')}</button>
     </div>`;
@@ -9126,6 +9197,7 @@ function go(screen, clientId) {
   if (screen === 'eod') renderEOD();
   if (screen === 'mijnwerk') renderMijnWerk();
   if (screen === 'crm') renderCrm();
+  if (screen === 'overzicht') renderOverzicht();
   if (screen === 'teamview') renderTeamview();
   if (screen === 'sales') renderSales();
   if (screen === 'collecties') { colOpen = null; renderCollecties(); }
@@ -11391,7 +11463,8 @@ function boot() {
     const eerste = (editorKlanten()[0] || {}).id;
     eerste ? go('client', eerste) : go('clients');
   } else {
-    go((merkProfiel() || {}).start || 'clients');
+    go(merkProfiel() ? (magScherm('overzicht') ? 'overzicht' : (merkProfiel().start || 'crm')) : 'clients');
+    if (merkProfiel() && typeof ovLiveStart === 'function') ovLiveStart();
     /* Snelkoppeling: app.infoscalemedia.com/#add opent direct de Quick add-
        pagina (zet 'm als icoon op je beginscherm). Alleen voor staf. */
     if (isStaff() && /^#(add|quickadd)$/i.test(location.hash || '')) (merkProfiel() && typeof crmNieuwLeadSnel === 'function') ? crmNieuwLeadSnel() : go('quickadd');
@@ -16354,8 +16427,8 @@ function renderProse(tekst) {
 /* ============================================================== TEAM === */
 
 /* v182: rollen in sales-woorden (Salar OS); de database-rollen blijven dezelfde */
-const CRM_ROL_LABEL = { sales: 'Setter / closer', assistent: 'Admin', kijker: 'Viewer' };
-const CRM_ROL_UITLEG = { sales: 'Leads, calls, insights and their own numbers. No team admin, no settings.', assistent: 'Everything: leads, team, settings, legal.', kijker: 'Looks, never touches.' };
+const CRM_ROL_LABEL = { sales: 'Setter / closer', editor: 'Editor (content)', assistent: 'Admin', kijker: 'Viewer' };
+const CRM_ROL_UITLEG = { editor: 'The content board and their own edits and to-dos. No leads, no money.', sales: 'Leads, calls, insights and their own numbers. No team admin, no settings.', assistent: 'Everything: leads, team, settings, legal.', kijker: 'Looks, never touches.' };
 const ROL_LABEL = {
   eigenaar: 'Owner', assistent: 'Admin', content_manager: 'Content manager',
   posting_manager: 'Posting manager', media_buyer: 'Media buyer',
@@ -16420,7 +16493,7 @@ function persoonModal(personId) {
       <div class="field"><label for="pNaam">Name</label>
         <input type="text" id="pNaam" value="${escapeHtml(naam)}" ${personId ? '' : 'placeholder="First and last name"'}></div>
       <div class="field"><label for="pRol">Role</label>
-        <select id="pRol">${(merkProfiel() ? ['sales', 'assistent', 'kijker'] : ROL_VOLGORDE.filter(k => k !== 'eigenaar'))
+        <select id="pRol">${(merkProfiel() ? ['sales', 'editor', 'assistent', 'kijker'] : ROL_VOLGORDE.filter(k => k !== 'eigenaar'))
           .map(k => `<option value="${k}" ${k === rol ? 'selected' : ''}>${(merkProfiel() && CRM_ROL_LABEL[k]) || ROL_LABEL[k]}</option>`).join('')}</select>
         <p class="rol-uitleg" id="pRolUitleg"></p></div>
     </div>
@@ -16540,7 +16613,7 @@ function persoonModal(personId) {
       if ((val('pTel') || '').trim() || val('pTijdzone'))
         await DATA.updatePerson(id, nieuweNaam, nieuweRol, val('pTel'), val('pTijdzone'));
       /* v182: setter/closer direct in het CRM-team */
-      if (document.getElementById('pSalesRol') && typeof CRMDATA !== 'undefined') {
+      if (document.getElementById('pSalesRol') && typeof CRMDATA !== 'undefined' && nieuweRol !== 'editor') {
         try { const m = await CRMDATA.crmUpsert('crm_medewerkers', { person_id: id, agency: WORKSPACE, sales_rol: val('pSalesRol'), slots_per_dag: val('pSlots') ? +val('pSlots') : null, actief: true }); if (typeof CRM !== 'undefined' && CRM.medewerkers) CRM.medewerkers[id] = m; }
         catch (_e) { toast('Added to the team, but not yet as setter/closer. Run migratie-158.sql, then CRM → Setup.', 6000); }
         if (typeof PEOPLE_ROL !== 'undefined') PEOPLE_ROL[id] = nieuweRol;
@@ -22207,14 +22280,306 @@ function crmTabInzichten(el) {
 /* ═══════════════ Setup ═══════════════ */
 function crmTabSetup(el) {
   const basis = location.origin + location.pathname;
-  el.innerHTML = `<div class="toolbar"><div class="spacer"></div></div><div id="crmSetupTeam"></div>
+  el.innerHTML = `<div class="toolbar"><div class="spacer"></div></div><div id="crmSetupTeam"></div>${crmMetaKaart()}
     <div class="card" style="margin-bottom:14px"><h3 class="card-title">Links</h3><p class="card-sub">Sign-up form for the website or Meta thank-you page, and the Fireflies webhook.</p>
       <div class="field"><label>Sign-up form</label><div class="crm-linkrij"><input readonly value="${escapeHtml(basis + '#crm-aanmelden=' + WORKSPACE)}" id="suLink1"><button class="btn btn-sm" data-kop="suLink1">Copy</button></div><p class="modal-note">Add <code>?bron=meta_ad&campagne=…&advertentie=…</code> before the <code>#</code> so every lead carries its campaign and ad.</p></div>
       <div class="field"><label>Fireflies webhook</label><div class="crm-linkrij"><input readonly value="${escapeHtml((window.SB_URL || '') + '/functions/v1/crm-call?agency=' + WORKSPACE)}" id="suLink2"><button class="btn btn-sm" data-kop="suLink2">Copy</button></div></div></div>
     <div class="card"><details><summary class="card-title" style="cursor:pointer">Scoring, assignment, pick lists, privacy, commission</summary><div id="crmSetupInst" style="margin-top:14px"></div></details></div>`;
   crmTabTeam(document.getElementById('crmSetupTeam'));
+  crmMetaWire(el, () => { crmTabSetup(el); hydrateIcons(el); });
   el.querySelectorAll('[data-kop]').forEach(b => b.onclick = () => kopieer(document.getElementById(b.dataset.kop).value, b));
   const inst = document.getElementById('crmSetupInst'); inst.closest('details').addEventListener('toggle', e => { if (e.target.open && !inst.dataset.klaar) { crmTabInstellingen(inst); hydrateIcons(inst); inst.dataset.klaar = '1'; } });
+}
+
+/* ===================================================== Overview (v192)
+   Salar OS → Overview: één pagina met alles wat telt. Leads per week, waar ze vandaan komen, waar de funnel
+   staat, omzet per maand, wie wat verkoopt, wat er nu blijft liggen, en de stand van content en to-do's.
+   Alleen voor staf (eigenaar/assistent). Alles komt uit het CRM, het contentbord en de to-do's. */
+const OV = { periode: 'jaar' };   // 30 | 90 | jaar | alles
+
+function ovPeriode() {
+  const nu = new Date(); let van;
+  if (OV.periode === 'alles') van = new Date('2000-01-01');
+  else if (OV.periode === 'jaar') van = new Date(nu.getFullYear(), 0, 1);
+  else { van = new Date(); van.setDate(van.getDate() - +OV.periode); }
+  const dagen = Math.max(1, Math.round((nu - van) / 864e5));
+  const vorigVan = new Date(van.getTime() - dagen * 864e5);
+  return { van: van.toISOString(), tot: nu.toISOString(), vorigVan: vorigVan.toISOString(), dagen };
+}
+const ovGetal = n => (+n || 0).toLocaleString('en-GB');
+const ovEurK = n => { n = +n || 0; return n >= 10000 ? '€ ' + (n / 1000).toFixed(n >= 100000 ? 0 : 1).replace(/\.0$/, '') + 'k' : crmEur(n); };
+const ovPct = (a, b) => b ? Math.round(a / b * 100) + '%' : '—';
+
+/* verticale staven (HTML, scherp op elk scherm) */
+function ovStaven(rijen, { fmt = ovGetal, labelElke = 1 } = {}) {
+  const max = Math.max(1, ...rijen.map(r => r.waarde));
+  const stap = (() => { const ruw = max / 3; const m = Math.pow(10, Math.floor(Math.log10(ruw))); return [1, 2, 2.5, 5, 10].map(x => x * m).find(x => x >= ruw) || ruw; })();
+  const top = Math.max(stap * 3, max);
+  const ticks = [0, 1, 2, 3].map(i => i * stap).filter(t => t <= top + 1e-9);
+  return `<div class="ov-staven">
+    <div class="ov-as">${ticks.map(t => `<span style="bottom:${t / top * 100}%">${fmt(t)}</span>`).join('')}</div>
+    <div class="ov-plot">${ticks.map(t => `<i class="ov-lijn" style="bottom:${t / top * 100}%"></i>`).join('')}
+      ${rijen.map((r, i) => `<div class="ov-kol" data-tip="${escapeHtml(r.tip || (r.label + ': ' + fmt(r.waarde)))}"><b style="height:${r.waarde / top * 100}%" class="${r.nu ? 'nu' : ''}"></b><em>${i % labelElke === 0 || i === rijen.length - 1 ? escapeHtml(r.label) : ''}</em></div>`).join('')}
+    </div></div>`;
+}
+/* horizontale staven met label en waarde */
+function ovRijen(rijen, { fmt = ovGetal, leeg = 'No data in this period.' } = {}) {
+  if (!rijen.length) return `<p class="empty-note">${leeg}</p>`;
+  const max = Math.max(1, ...rijen.map(r => r.waarde));
+  return `<div class="ov-rijen">${rijen.map(r => `<div class="ov-rij ${r.klik ? 'klik' : ''}" ${r.klik ? `data-ovklik="${escapeHtml(r.klik)}"` : ''} data-tip="${escapeHtml(r.tip || '')}">
+    <span class="ov-rij-label">${r.dot ? `<i class="ov-dot" style="background:${r.dot}"></i>` : ''}${escapeHtml(r.label)}</span>
+    <span class="ov-spoor"><b style="width:${Math.max(r.waarde ? 2 : 0, r.waarde / max * 100)}%"></b></span>
+    <span class="ov-rij-waarde">${fmt(r.waarde)}${r.sub ? `<small>${r.sub}</small>` : ''}</span></div>`).join('')}</div>`;
+}
+
+async function renderOverzicht() {
+  const el = document.getElementById('ovBody'); if (!el) return;
+  if (!CRM.geladen || Date.now() - CRM.geladen > 120000 || CRM.agency !== WORKSPACE) {
+    el.innerHTML = '<p class="empty-note">Loading…</p>'; CRM.agency = WORKSPACE; await CRMDATA.crmAlles();
+  }
+  if (CRM.ok === false) { el.innerHTML = emptyState('CRM is not set up yet', CRM.fout || '', 'shield'); return; }
+  if (typeof taakLaad === 'function') { try { await taakLaad(); } catch (_e) {} }
+  ovTeken(el);
+}
+
+function ovTeken(el) {
+  const P = ovPeriode(); const inP = ts => ts && ts >= P.van && ts <= P.tot; const inVorig = ts => ts && ts >= P.vorigVan && ts < P.van;
+  const leads = CRM.leads.filter(l => inP(l.aangemeld_op || l.created_at));
+  const vorig = CRM.leads.filter(l => inVorig(l.aangemeld_op || l.created_at));
+  const deals = CRM.deals.filter(d => inP(d.gesloten_op));
+  const vorigDeals = CRM.deals.filter(d => inVorig(d.gesloten_op));
+  const verkocht = deals.reduce((s, d) => s + (+d.prijs || 0), 0); const geind = deals.reduce((s, d) => s + (+d.geind_totaal || 0), 0);
+  const vorigVerkocht = vorigDeals.reduce((s, d) => s + (+d.prijs || 0), 0);
+  const kopers = new Set(deals.map(d => d.lead_id)).size;
+  const delta = (nu, toen) => OV.periode === 'alles' || !toen ? '' : `<span class="ov-delta ${nu >= toen ? 'op' : 'neer'}">${nu >= toen ? '▲' : '▼'} ${Math.abs(Math.round((nu - toen) / toen * 100))}%</span>`;
+  const periodeNaam = { 30: 'last 30 days', 90: 'last 90 days', jaar: 'this year', alles: 'all time' }[OV.periode];
+
+  /* leads per week (laatste 12 weken binnen de periode) */
+  const maandag = d => { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
+  const weken = []; const deze = maandag(new Date());
+  const nWeken = OV.periode === '30' ? 5 : OV.periode === '90' ? 13 : 16;
+  for (let i = nWeken - 1; i >= 0; i--) { const w = new Date(deze); w.setDate(w.getDate() - i * 7); weken.push(w); }
+  const weekRijen = weken.map((w, i) => {
+    const eind = new Date(w); eind.setDate(eind.getDate() + 7);
+    const n = CRM.leads.filter(l => { const t = new Date(l.aangemeld_op || l.created_at); return t >= w && t < eind; }).length;
+    const meta = CRM.leads.filter(l => { const t = new Date(l.aangemeld_op || l.created_at); return t >= w && t < eind && l.bron === 'meta_ad'; }).length;
+    return { label: w.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }), waarde: n, nu: i === weken.length - 1, tip: `Week of ${w.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}: ${n} lead${n === 1 ? '' : 's'}${meta ? ` (${meta} from Meta ads)` : ''}` };
+  });
+
+  /* verkocht per maand (laatste 12 maanden) */
+  const maanden = []; const nu = new Date();
+  for (let i = 11; i >= 0; i--) maanden.push(new Date(nu.getFullYear(), nu.getMonth() - i, 1));
+  const maandRijen = maanden.map((m, i) => {
+    const key = `${m.getFullYear()}-${String(m.getMonth() + 1).padStart(2, '0')}`;
+    const ds = CRM.deals.filter(d => (d.gesloten_op || '').slice(0, 7) === key);
+    const s = ds.reduce((a, d) => a + (+d.prijs || 0), 0), g = ds.reduce((a, d) => a + (+d.geind_totaal || 0), 0);
+    return { label: m.toLocaleDateString('en-GB', { month: 'short' }), waarde: s, nu: i === 11, tip: `${m.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}: ${crmEur(s)} sold, ${crmEur(g)} collected, ${ds.length} deal${ds.length === 1 ? '' : 's'}` };
+  });
+
+  /* bronnen */
+  const perBron = {}; leads.forEach(l => { const b = l.bron || 'overig'; (perBron[b] ||= { n: 0, won: 0 }).n++; if (l.status === 'gewonnen') perBron[b].won++; });
+  const bronRijen = Object.entries(perBron).sort((a, b) => b[1].n - a[1].n).map(([b, x]) => ({ label: CRM_BRON_LABEL[b] || b, waarde: x.n, sub: x.won ? ` · ${ovPct(x.won, x.n)} won` : '', tip: `${CRM_BRON_LABEL[b] || b}: ${x.n} leads, ${x.won} won` }));
+
+  /* funnel: waar staan de leads uit deze periode nu */
+  const statusRijen = CRM_STATUS.map(([k, n, c]) => ({ label: n, waarde: leads.filter(l => l.status === k).length, dot: c, klik: 'status:' + k, tip: `Open ${n.toLowerCase()} leads` })).filter(r => r.waarde);
+
+  /* team */
+  const team = {}; const tp = id => (team[id] ||= { id, leads: 0, deals: 0, verkocht: 0, geind: 0 });
+  leads.forEach(l => { const id = l.setter_id || l.closer_id; if (id) tp(id).leads++; });
+  deals.forEach(d => { if (!d.closer_id) return; const x = tp(d.closer_id); x.deals++; x.verkocht += +d.prijs || 0; x.geind += +d.geind_totaal || 0; });
+  const teamRijen = Object.values(team).filter(x => x.leads || x.deals).sort((a, b) => b.verkocht - a.verkocht || b.leads - a.leads);
+
+  /* producten */
+  const perProduct = {}; deals.forEach(d => { const p = d.product || 'Other'; const x = (perProduct[p] ||= { n: 0, s: 0 }); x.n++; x.s += +d.prijs || 0; });
+  const productRijen = Object.entries(perProduct).sort((a, b) => b[1].s - a[1].s).map(([p, x]) => ({ label: p, waarde: x.s, sub: ` · ${x.n}×`, tip: `${p}: ${x.n} deal${x.n === 1 ? '' : 's'}, ${crmEur(x.s)}` }));
+
+  /* wat blijft liggen */
+  const laatsteContact = {}; CRM.contacten.forEach(c => { if (!laatsteContact[c.lead_id] || c.tijdstip > laatsteContact[c.lead_id]) laatsteContact[c.lead_id] = c.tijdstip; });
+  const dagenSinds = ts => ts ? Math.floor((Date.now() - new Date(ts)) / 864e5) : null;
+  const nieuw = CRM.leads.filter(l => l.status === 'nieuw' && !l.kill_list).sort((a, b) => (a.aangemeld_op || '') < (b.aangemeld_op || '') ? 1 : -1);
+  const koud = CRM.leads.filter(l => ['contact', 'geboekt', 'verschenen', 'aanbod'].includes(l.status) && !l.kill_list)
+    .map(l => ({ l, d: dagenSinds(laatsteContact[l.id] || l.eerste_contact_op || l.aangemeld_op) })).filter(x => x.d != null && x.d >= 14).sort((a, b) => a.d - b.d);
+  const teSluiten = crmOpenCalls();
+  const vandaag = new Date().toISOString().slice(0, 10);
+  const callsVandaag = CRM.afspraken.filter(a => a.status === 'gepland' && (a.gepland_voor || '').slice(0, 10) === vandaag);
+  const leadRij = (l, rechts) => `<button class="ov-lead" data-ovlead="${l.id}"><span class="ov-lead-naam">${escapeHtml(l.naam)}</span><span class="ov-lead-meta">${escapeHtml(CRM_BRON_LABEL[l.bron] || l.bron || '')}${l.setter_id ? ' · ' + escapeHtml(crmNaam(l.setter_id)) : ''}</span><span class="ov-lead-r">${rechts}</span></button>`;
+
+  /* Meta */
+  const dertig = new Date(Date.now() - 30 * 864e5).toISOString();
+  const metaRecent = CRM.leads.filter(l => l.bron === 'meta_ad' && (l.created_at || '') >= dertig);
+  const metaAan = !!(crmInst().intake_sleutel) || metaRecent.length > 0;
+  const metaLaatste = CRM.leads.filter(l => l.bron === 'meta_ad').sort((a, b) => (a.created_at || '') < (b.created_at || '') ? 1 : -1)[0];
+
+  /* content */
+  const prof = merkProfiel() || {};
+  const bord = (CLIENTS || []).find(c => c.id === prof.bordSlug) || (CLIENTS || [])[0];
+  const items = bord ? (ITEMS || []).filter(i => i.clientId === bord.id) : [];
+  const contentRijen = WERK_GROEPEN.filter(g => g.key !== 'hold').map(g => ({ label: g.titel === 'To edit now' ? 'In editing' : g.titel, waarde: items.filter(i => g.stages.includes(stageNaam(i.stage))).length, klik: 'content' }));
+  const contentLaat = items.filter(i => i.deadline && i.deadline < vandaag && !['Ready for Posting', 'Posted'].includes(stageNaam(i.stage))).length;
+
+  /* to-do's */
+  const open = (TAKEN || []).filter(t => !t.klaar);
+  const perPersoon = {}; open.forEach(t => { const lijst = (TAAK_LIJSTEN || []).find(l => l.id === t.lijstId); const wie = t.toegewezenAan || (lijst && lijst.eigenaar); if (!wie || (typeof persoonZichtbaar === 'function' && !persoonZichtbaar(wie))) return; const x = (perPersoon[wie] ||= { n: 0, laat: 0 }); x.n++; if (t.deadline && t.deadline < vandaag) x.laat++; });
+  const todoRijen = Object.entries(perPersoon).sort((a, b) => b[1].n - a[1].n).map(([id, x]) => ({ label: crmNaam(id), waarde: x.n, sub: x.laat ? ` · ${x.laat} late` : '', klik: 'mijnwerk' }));
+
+  el.innerHTML = `
+    <div class="toolbar ov-toolbar">
+      <div class="segmented">${[['30', '30d'], ['90', '90d'], ['jaar', 'This year'], ['alles', 'All']].map(([v, n]) => `<button class="seg ${OV.periode === v ? 'active' : ''}" data-ovp="${v}">${n}</button>`).join('')}</div>
+      <div class="spacer"></div>
+      <span class="ov-meta-pill ${metaAan ? 'aan' : ''}" ${metaAan ? '' : 'data-ovklik="meta"'} title="${metaAan ? 'Leads from Meta lead ads come in automatically' : 'Connect Meta lead ads'}"><i></i>${metaAan ? `Meta ads live${metaLaatste ? ' · last ' + crmTijd(metaLaatste.created_at) : ''}` : 'Connect Meta ads'}</span>
+      <button class="btn" id="ovVers" title="Reload">${svgIcon('refresh', 'ic-14')}</button>
+    </div>
+    <div class="kpi-row ov-kpis">
+      ${crmKpiCard('users', 'New leads', `${ovGetal(leads.length)} ${delta(leads.length, vorig.length)}`, periodeNaam + (leads.length ? ` · ${leads.filter(l => l.bron === 'meta_ad').length} from Meta` : ''))}
+      ${crmKpiCard('check', 'Customers', ovGetal(kopers), `${ovPct(kopers, leads.length)} of new leads · ${deals.length} deals`)}
+      ${crmKpiCard('wallet', 'Sold', `${ovEurK(verkocht)} ${delta(verkocht, vorigVerkocht)}`, `avg ${deals.length ? crmEur(verkocht / deals.length) : '—'} per deal`)}
+      ${crmKpiCard('wallet', 'Collected', ovEurK(geind), `${ovPct(geind, verkocht)} of sold · ${crmEur(Math.max(0, verkocht - geind))} open`)}
+      ${crmKpiCard('phone', 'Needs action', ovGetal(nieuw.length + teSluiten.length), `${nieuw.length} without first message · ${teSluiten.length} calls to close`)}
+    </div>
+    <div class="ov-grid">
+      <div class="card ov-k8"><div class="ov-kop"><h3 class="card-title">Leads per week</h3><span class="card-sub">sign-up date · this week highlighted</span></div>${ovStaven(weekRijen, { labelElke: nWeken > 8 ? 2 : 1 })}</div>
+      <div class="card ov-k4"><div class="ov-kop"><h3 class="card-title">Where leads come from</h3><span class="card-sub">${periodeNaam}</span></div>${ovRijen(bronRijen)}</div>
+      <div class="card ov-k8"><div class="ov-kop"><h3 class="card-title">Sold per month</h3><span class="card-sub">last 12 months · hover for collected</span></div>${ovStaven(maandRijen, { fmt: ovEurK })}</div>
+      <div class="card ov-k4"><div class="ov-kop"><h3 class="card-title">Where they are now</h3><span class="card-sub">leads from ${periodeNaam}</span></div>${ovRijen(statusRijen)}</div>
+      <div class="card ov-k8"><div class="ov-kop"><h3 class="card-title">Team</h3><span class="card-sub">${periodeNaam} · leads by owner, deals by closer</span></div>
+        ${teamRijen.length ? `<div class="ov-tabel-wrap"><table class="ov-tabel"><thead><tr><th>Person</th><th>Leads</th><th>Deals</th><th>Sold</th><th>Collected</th></tr></thead><tbody>${teamRijen.map(x => `<tr data-ovklik="persoon:${x.id}"><td>${personCell(crmNaam(x.id))}</td><td>${ovGetal(x.leads)}</td><td>${ovGetal(x.deals)}</td><td>${crmEur(x.verkocht)}</td><td>${crmEur(x.geind)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="empty-note">No leads or deals in this period.</p>'}</div>
+      <div class="card ov-k4"><div class="ov-kop"><h3 class="card-title">Products</h3><span class="card-sub">sold, ${periodeNaam}</span></div>${ovRijen(productRijen, { fmt: ovEurK })}</div>
+      <div class="card ov-k4"><div class="ov-kop"><h3 class="card-title">Waiting for a first message</h3><span class="count-pill">${nieuw.length}</span></div>
+        ${nieuw.length ? `<div class="ov-leads">${nieuw.slice(0, 6).map(l => leadRij(l, crmTijd(l.aangemeld_op || l.created_at))).join('')}</div>${nieuw.length > 6 ? `<button class="btn btn-sm ov-meer" data-ovklik="status:nieuw">All ${nieuw.length}</button>` : ''}` : '<p class="empty-note">Everyone has been contacted.</p>'}</div>
+      <div class="card ov-k4"><div class="ov-kop"><h3 class="card-title">Going cold</h3><span class="count-pill">${koud.length}</span></div><p class="card-sub" style="margin:-4px 0 8px">In the funnel, no contact for 14+ days. Freshest first: easiest to revive.</p>
+        ${koud.length ? `<div class="ov-leads">${koud.slice(0, 6).map(x => leadRij(x.l, x.d + ' d')).join('')}</div>` : '<p class="empty-note">Nobody is going cold.</p>'}</div>
+      <div class="card ov-k4"><div class="ov-kop"><h3 class="card-title">Calls</h3></div>
+        ${ovRijen([{ label: 'Calls today', waarde: callsVandaag.length, klik: 'crm:vandaag' }, { label: 'To close', waarde: teSluiten.length, klik: 'crm:calls' }, { label: 'Kill list', waarde: CRM.leads.filter(l => l.kill_list).length, klik: 'crm:leads' }], { leeg: '' })}</div>
+      <div class="card ov-k6"><div class="ov-kop"><h3 class="card-title">Content</h3><span class="card-sub">${bord ? escapeHtml(bord.name) + ' board' : 'no board yet'}${contentLaat ? ` · <span class="ov-laat">${contentLaat} past deadline</span>` : ''}</span></div>
+        ${bord ? ovRijen(contentRijen, { leeg: 'No cards on the board yet.' }) : `<button class="btn" data-ovklik="content">Open content board</button>`}</div>
+      <div class="card ov-k6"><div class="ov-kop"><h3 class="card-title">Open to-dos</h3><span class="card-sub">${open.length} open across the team</span></div>${ovRijen(todoRijen, { leeg: 'No open to-dos.' })}</div>
+    </div>
+    <div class="ov-tip" id="ovTip" hidden></div>`;
+  hydrateIcons(el);
+  el.querySelectorAll('[data-ovp]').forEach(b => b.onclick = () => { OV.periode = b.dataset.ovp; ovTeken(el); });
+  document.getElementById('ovVers').onclick = () => { CRM.geladen = 0; renderOverzicht(); };
+  el.querySelectorAll('[data-ovlead]').forEach(b => b.onclick = () => crmLeadDetail(b.dataset.ovlead));
+  el.querySelectorAll('[data-ovklik]').forEach(b => b.onclick = () => {
+    const [soort, waarde] = b.dataset.ovklik.split(':');
+    if (soort === 'status') { CRM.leadFilter.status = waarde; CRM.tab = 'leads'; go('crm'); }
+    else if (soort === 'persoon') { CRM.leadFilter.closer = waarde; CRM.tab = 'leads'; go('crm'); }
+    else if (soort === 'crm') { CRM.tab = waarde; go('crm'); }
+    else if (soort === 'meta') { CRM.tab = 'setup'; CRM.naLaden = () => { const k = document.getElementById('crmMetaKaart'); if (k) k.scrollIntoView({ behavior: 'smooth', block: 'center' }); }; go('crm'); }
+    else go(soort);
+  });
+  /* tooltip */
+  const tip = document.getElementById('ovTip');
+  el.addEventListener('pointermove', e => {
+    const t = e.target.closest('[data-tip]'); const tekst = t && t.dataset.tip;
+    if (!tekst) { tip.hidden = true; return; }
+    tip.textContent = tekst; tip.hidden = false;
+    const x = Math.min(window.innerWidth - tip.offsetWidth - 12, e.clientX + 14), y = e.clientY - tip.offsetHeight - 12;
+    tip.style.left = Math.max(8, x) + 'px'; tip.style.top = Math.max(8, y) + 'px';
+  });
+  el.addEventListener('pointerleave', () => { tip.hidden = true; });
+}
+
+/* ---------- realtime: een nieuwe lead (Meta, formulier) meldt zich meteen ---------- */
+let ovLive = null;
+function ovLiveStart() {
+  if (ovLive || typeof sb === 'undefined' || !sb.channel || !isStaff()) return;
+  try {
+    ovLive = sb.channel('crm-leads-' + WORKSPACE).on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'crm_leads', filter: 'agency=eq.' + WORKSPACE }, payload => {
+      const l = payload.new || {}; if (!l.id) return;
+      if (CRM.leads && !CRM.leads.some(x => x.id === l.id)) CRM.leads.unshift(l);
+      if (l.gemaakt_door && l.gemaakt_door === (ME || {}).id) return;   // eigen invoer/import: geen melding
+      toast(`New lead: ${l.naam || 'unknown'}${l.bron ? ' · ' + (CRM_BRON_LABEL[l.bron] || l.bron) : ''}`, 6000);
+      if (route.screen === 'overzicht') { const el = document.getElementById('ovBody'); if (el) ovTeken(el); }
+      else if (route.screen === 'crm' && typeof crmTekenTab === 'function') crmTekenTab();
+    }).subscribe();
+  } catch (e) { console.warn('realtime', e); }
+}
+
+/* ---------- CRM → Setup: Meta lead ads koppelen ---------- */
+function crmMetaKaart() {
+  const inst = crmInst(); const sleutel = inst.intake_sleutel || '';
+  const url = (window.SB_URL || '') + '/rest/v1/rpc/crm_lead_intake';
+  const body = JSON.stringify({ agency: WORKSPACE, sleutel: sleutel || '<key>', full_name: '{{Full Name}}', email: '{{Email}}', phone_number: '{{Phone Number}}', campaign_name: '{{Campaign Name}}', ad_name: '{{Ad Name}}', form_name: '{{Form Name}}' }, null, 2);
+  const laatste = CRM.leads.filter(l => l.bron === 'meta_ad').sort((a, b) => (a.created_at || '') < (b.created_at || '') ? 1 : -1)[0];
+  return `<div class="card" id="crmMetaKaart" style="margin-bottom:14px">
+    <div class="ov-kop"><h3 class="card-title">Meta lead ads → CRM</h3><span class="ov-meta-pill ${sleutel ? 'aan' : ''}"><i></i>${sleutel ? (laatste ? 'Live · last lead ' + crmTijd(laatste.created_at) : 'Ready · waiting for the first lead') : 'Not connected'}</span></div>
+    <p class="card-sub">Every lead from a Meta instant form lands here within seconds, with campaign, ad and all form answers, and shows up under Today → First message. Connect it once with Zapier or Make (both have a free plan).</p>
+    ${sleutel ? '' : `<button class="btn btn-primary" id="crmMetaSleutel">${svgIcon('zap', 'ic-14')} Create intake key</button>`}
+    ${sleutel ? `<ol class="ov-stappen">
+      <li><b>Trigger:</b> Facebook Lead Ads → <i>New Lead</i>. Pick the Salar page and the form (or all forms).</li>
+      <li><b>Action:</b> Webhooks by Zapier → <i>POST</i> (in Make: HTTP → <i>Make a request</i>, method POST, body type JSON).</li>
+      <li><b>URL</b><div class="crm-linkrij"><input readonly value="${escapeHtml(url)}" id="mtUrl"><button class="btn btn-sm" data-kop="mtUrl">Copy</button></div></li>
+      <li><b>Header</b> <code>apikey</code><div class="crm-linkrij"><input readonly value="${escapeHtml(window.SB_KEY || '')}" id="mtKey"><button class="btn btn-sm" data-kop="mtKey">Copy</button></div><span class="modal-note">This is the public app key, safe to paste. Also set <code>Content-Type: application/json</code>.</span></li>
+      <li><b>Body (JSON)</b>: map the Meta fields on the placeholders. Extra form questions? Add them as extra lines, they land as notes on the lead.<div class="crm-linkrij"><textarea readonly rows="9" id="mtBody">${escapeHtml(body)}</textarea><button class="btn btn-sm" data-kop="mtBody">Copy</button></div></li>
+      <li>Hit <b>Test</b> in Zapier/Make, or send a test lead from here. Then turn it on.</li></ol>
+      <div class="crm-team-knoppen"><button class="btn" id="crmMetaTest">${svgIcon('send', 'ic-14')} Send test lead</button><button class="btn btn-ghost" id="crmMetaNieuw" title="Old automations stop working">New key</button></div>` : ''}
+  </div>`;
+}
+function crmMetaWire(root, opnieuw) {
+  const maak = async () => {
+    const k = Array.from(crypto.getRandomValues(new Uint8Array(12))).map(b => b.toString(16).padStart(2, '0')).join('');
+    const data = Object.assign({}, (CRM.inst && CRM.inst.data) || {}, { intake_sleutel: k });
+    const ok = await crmProbeer(() => CRMDATA.crmInstelling(data), 'Intake key created.');
+    if (ok !== null) opnieuw();
+  };
+  const s = root.querySelector('#crmMetaSleutel'); if (s) s.onclick = maak;
+  const n = root.querySelector('#crmMetaNieuw'); if (n) n.onclick = () => { if (confirmInline(n, 'Sure? Click again')) maak(); };
+  const t = root.querySelector('#crmMetaTest'); if (t) t.onclick = async () => {
+    t.disabled = true;
+    try {
+      const r = await fetch((window.SB_URL || '') + '/rest/v1/rpc/crm_lead_intake', { method: 'POST', headers: { apikey: window.SB_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ agency: WORKSPACE, sleutel: crmInst().intake_sleutel, full_name: 'Test Lead (Meta)', email: 'test+' + Date.now() + '@example.com', campaign_name: 'Test campaign', ad_name: 'Test ad', form_name: 'Test form', wat_wil_je_bereiken: 'This is a test, you can delete me.' }) });
+      const j = await r.json();
+      if (j && j.ok) { toast('Test lead is in. Open Leads to see it; delete it when done.', 6000); CRM.geladen = 0; }
+      else toast('Test failed: ' + ((j && (j.reden || j.message)) || r.status) + (r.status === 404 ? ' · run migratie-160.sql' : ''), 7000);
+    } catch (e) { toast('Test failed: ' + (e.message || e)); }
+    t.disabled = false;
+  };
+}
+/* tweemaal klikken in plaats van een confirm()-dialoog */
+function confirmInline(knop, tekst) {
+  if (knop.dataset.zeker) return true;
+  const oud = knop.textContent; knop.dataset.zeker = '1'; knop.textContent = tekst;
+  setTimeout(() => { delete knop.dataset.zeker; knop.textContent = oud; }, 3000);
+  return false;
+}
+
+/* ---------- My work in Salar OS: eerst je eigen edits, daarna de to-do's ---------- */
+function tdEditorBlok() {
+  const me = (typeof previewPersoon !== 'undefined' && previewPersoon) || (ME || {}).id;
+  const vandaag = new Date().toISOString().slice(0, 10);
+  const mijn = (ITEMS || []).filter(i => i.personId === me);
+  const isEd = (PEOPLE_ROL[me] || '') === 'editor' || (typeof isEditor === 'function' && isEditor());
+  if (!mijn.length && !isEd) return '';
+  const G = Object.fromEntries(WERK_GROEPEN.map(g => [g.key, mijn.filter(i => g.stages.includes(stageNaam(i.stage)))]));
+  const dezeMaand = vandaag.slice(0, 7);
+  const goedMaand = G.goed.filter(i => (i.op ? String(i.op).slice(0, 7) : dezeMaand) === dezeMaand || !i.op);
+  const urgent = [...G.doen].filter(i => stageNaam(i.stage) === 'Revisions Needed' || (i.deadline && i.deadline <= vandaag));
+  const kaart = i => {
+    const st = stageNaam(i.stage); const laat = i.deadline && i.deadline < vandaag && !G.goed.includes(i);
+    return `<button class="kcard ed-kaart" data-edbord="${i.clientId || ''}">
+      <div class="kcard-title">${escapeHtml(i.title || 'Untitled')}</div>
+      <div class="kcard-meta"><span class="chip chip-neutral">${escapeHtml(st || '—')}</span>${i.deadline ? `<span class="chip ${laat ? 'td-laat' : 'chip-neutral'}">${svgIcon('calendar', 'ic-12')} ${laat ? 'late · ' : ''}${fmtDate(i.deadline)}</span>` : ''}</div></button>`;
+  };
+  const kol = (titel, lijst, leeg, kleur, max = 8) => `<div class="kcol" style="--g:${kleur}"><div class="kcol-head"><span class="g-title">${titel}</span><span class="count-pill">${lijst.length}</span></div>
+    <div class="kcol-body">${lijst.slice(0, max).map(kaart).join('') || `<p class="empty-note">${leeg}</p>`}${lijst.length > max ? `<button class="td-klaar-toggle" data-edbord="${lijst[0].clientId || ''}">+ ${lijst.length - max} more on the board</button>` : ''}</div></div>`;
+  const sorteer = l => l.slice().sort((a, b) => (a.deadline || '9999') < (b.deadline || '9999') ? -1 : 1);
+  return `<div class="ed-blok">
+    <div class="ov-kop"><h3 class="card-title">Your edits</h3><span class="card-sub">${G.doen.length} to edit · ${G.review.length} in review · ${goedMaand.length} approved this month</span><span class="spacer"></span><button class="btn btn-sm" data-edbord="${(mijn[0] || {}).clientId || ''}">${svgIcon('kanban', 'ic-14')} Content board</button></div>
+    ${urgent.length ? `<div class="ed-urgent-kort">${svgIcon('warn', 'ic-14')} ${urgent.length} need${urgent.length === 1 ? 's' : ''} you now:<span>${urgent.slice(0, 3).map(i => `<b>${escapeHtml(i.title || 'Untitled')}</b>`).join(', ')}${urgent.length > 3 ? '…' : ''}</span></div>` : ''}
+    <div class="pipe-scroll"><div class="kanban ed-bord">
+      ${kol('To edit now', sorteer(G.doen), 'Nothing to edit. Ask for the next video.', '#F59E0B')}
+      ${kol('Coming up', sorteer(G.straks), 'Nothing planned yet.', '#8B5CF6')}
+      ${kol('In review', sorteer(G.review), 'Nothing waiting on review.', '#06B6D4')}
+      ${kol('Approved', goedMaand, 'Nothing approved yet this month.', '#22C55E', 5)}
+    </div></div></div>`;
+}
+function tdEditorWire(el) {
+  el.querySelectorAll('[data-edbord]').forEach(b => b.onclick = () => {
+    const cid = b.dataset.edbord || ((CLIENTS || [])[0] || {}).id;
+    if (!cid || !(CLIENTS || []).some(c => c.id === cid)) return go('content');
+    go('client', cid);
+  });
 }
 
 /* ===================================================== CRM import (v187)
@@ -22287,6 +22652,7 @@ function crmImportDatum(t, laatJaar) {
   const d = +m[1], mo = +m[2]; if (d < 1 || d > 31 || mo < 1 || mo > 12) return null;
   let j = m[3] ? +m[3] : null; if (j && j < 100) j += 2000;
   if (!j) { const nu = new Date(); j = nu.getFullYear(); const kand = new Date(j, mo - 1, d); if (!laatJaar && kand > nu) j -= 1; }
+  if (new Date(Date.UTC(j, mo - 1, d)).getUTCDate() !== d) return null;   // 31-04 bestaat niet
   return `${j}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 }
 /* CSV/TSV met aanhalingstekens en regeleinden in cellen */
@@ -22390,7 +22756,10 @@ function crmImportModal() {
     for (let i = 0; i < st.klaar.length; i += 40) {
       const brok = st.klaar.slice(i, i + 40);
       try {
-        const { data, error } = await sb.from('crm_leads').insert(brok.map(x => Object.assign({ agency: WORKSPACE, gemaakt_door: (ME || {}).id }, x.lead))).select('id,naam,email');
+        const rijen = brok.map(x => Object.assign({ agency: WORKSPACE, gemaakt_door: (ME || {}).id }, x.lead));
+        const sleutels = [...new Set(rijen.flatMap(r => Object.keys(r)))];   // PostgREST: alle rijen dezelfde kolommen
+        rijen.forEach(r => sleutels.forEach(k => { if (!(k in r)) r[k] = k === 'aangemeld_op' ? new Date().toISOString() : null; }));
+        const { data, error } = await sb.from('crm_leads').insert(rijen).select('id,naam,email');
         if (error) throw error;
         n += (data || []).length;
         const logs = [];
@@ -22399,6 +22768,7 @@ function crmImportModal() {
       } catch (e) { fout += brok.length; console.warn('import', e.message || e); }
       toast(`Importing… ${Math.min(i + 40, st.klaar.length)} / ${st.klaar.length}`);
     }
+    if (knop) knop.disabled = false;
     closeModal(); CRM.geladen = 0; await renderCrm();
     toast(`${n} lead${n === 1 ? '' : 's'} imported${nl ? `, ${nl} log entries` : ''}${st.dubbel ? `, ${st.dubbel} already existed` : ''}${fout ? `, ${fout} failed` : ''}.`, 7000);
   }, 'Import');
@@ -22477,6 +22847,7 @@ async function renderWerkTeamBord(el) {
         <div class="ed-date">${werkDatum()} · ${team.length} in the team</div>
       </div>
     </div>
+    ${tdEditorBlok()}
     <div class="toolbar">
       <button class="btn btn-primary" id="tdNieuweSectie"><i data-ic="plus"></i> New section</button>
       <button class="btn" id="tdPlak" title="Paste a list from ChatGPT or Notion"><i data-ic="copy"></i> <span class="desk-only">Paste list</span></button>
@@ -22484,7 +22855,7 @@ async function renderWerkTeamBord(el) {
       <div class="segmented"><button class="seg ${tdFilter === 'alle' ? 'active' : ''}" data-tdf="alle">Everyone</button><button class="seg ${tdFilter === 'mij' ? 'active' : ''}" data-tdf="mij">Mine</button></div>
     </div>
     <div class="pipe-scroll"><div class="kanban td-bord" id="tdBord"><p class="empty-note">Loading…</p></div></div>`;
-  hydrateIcons(el);
+  hydrateIcons(el); tdEditorWire(el);
   await taakLaad();
   if (!(TAAK_LIJSTEN || []).some(l => l.eigenaar === (ME || {}).id)) { const l = await DATA.taakLijstNieuw('My tasks'); if (l) TAAK_LIJSTEN.push(l); }
   if (!taakLijstNu || String(taakLijstNu).startsWith('__')) { const m = TAAK_LIJSTEN.find(l => l.eigenaar === (ME || {}).id); if (m) taakLijstNu = m.id; }
