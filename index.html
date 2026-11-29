@@ -9046,7 +9046,7 @@ function renderNav() {
     </div>`;
   }).join('') + `
     <div class="sidebar-foot">
-      <span class="ver-pill" title="Which build is live, check this after replacing index.html"><span class="ver-dot"></span><span class="ver-text">v189</span></span>
+      <span class="ver-pill" title="Which build is live, check this after replacing index.html"><span class="ver-dot"></span><span class="ver-text">v190</span></span>
       <button class="icon-btn" id="menuKiesBtn" title="Choose which screens you see">${svgIcon('settings')}</button>
       <button class="icon-btn" id="collapseBtn" title="Collapse menu">${svgIcon('chevron-left')}</button>
     </div>`;
@@ -11395,6 +11395,7 @@ function boot() {
     /* Snelkoppeling: app.infoscalemedia.com/#add opent direct de Quick add-
        pagina (zet 'm als icoon op je beginscherm). Alleen voor staf. */
     if (isStaff() && /^#(add|quickadd)$/i.test(location.hash || '')) (merkProfiel() && typeof crmNieuwLeadSnel === 'function') ? crmNieuwLeadSnel() : go('quickadd');
+    if (isStaff() && /^#import$/i.test(location.hash || '') && typeof crmImportModal === 'function') { CRM.tab = 'leads'; CRM.naLaden = () => crmImportModal(); go('crm'); }
   }
 
   /* hartslag: zo ziet Team wie er 'online' is (migratie-68) */
@@ -22119,7 +22120,7 @@ function crmTabBord(el) {
     <div class="toolbar">
       <button class="btn btn-primary" id="crmNieuwLead"><i data-ic="plus"></i> New lead</button>
       <button class="btn" id="crmLinks"><i data-ic="link"></i> <span class="desk-only">Sign-up link</span></button>
-      <button class="btn" id="crmImport"><i data-ic="upload"></i> <span class="desk-only">Import</span></button>
+      <button class="btn" id="crmImport"><i data-ic="upload"></i> Import</button>
       <div class="spacer"></div>
       <select class="sel-klein" id="crmCloserF"><option value="">Everyone</option>${crmTeam().map(p => `<option value="${p.id}" ${f.closer === p.id ? 'selected' : ''}>${escapeHtml(p.naam)}</option>`).join('')}</select>
       <div class="segmented"><button class="seg ${f.weergave === 'table' ? 'active' : ''}" data-w="table">${svgIcon('table', 'ic-14')} Table</button><button class="seg ${f.weergave === 'kanban' ? 'active' : ''}" data-w="kanban">${svgIcon('kanban', 'ic-14')} Kanban</button></div>
