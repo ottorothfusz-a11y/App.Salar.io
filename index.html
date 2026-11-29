@@ -6822,6 +6822,32 @@ tr.kf-gekozen td{background:color-mix(in oklab, var(--accent, #2FB36A) 8%, trans
 
 /* v183: eigen bord — geen 'Clients'-terugknop en geen interne klantstatus */
 html[data-merk="salar"] #backToClients, html[data-merk="salar"] #clientStatusChip{display:none}
+/* v188: to-do bord */
+.crm-import .field{margin:0 0 10px}.crm-import textarea,.crm-import input[type=file]{width:100%}
+.td-bord .kcol{width:300px}
+.td-kaart{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;cursor:pointer}
+.td-kaart .kcard-title{margin-bottom:4px}
+.td-kaart .td-tekst{flex:1;min-width:0}
+.td-kaart.af .kcard-title{text-decoration:line-through;color:var(--muted);font-weight:500}
+.td-vink{flex:0 0 18px;width:18px;height:18px;border-radius:50%;border:2px solid #9CA3AF;background:transparent;display:inline-flex;align-items:center;justify-content:center;margin-top:1px;cursor:pointer;color:#fff;padding:0}
+.td-vink:hover{background:color-mix(in oklab,#9CA3AF 25%,transparent)}
+.td-vink.laat{border-color:#EF4444}
+.td-vink.aan{background:#22C55E;border-color:#22C55E}
+.td-laat{--c:#EF4444;color:#EF4444}
+.td-add{width:100%;text-align:left;background:transparent;border:0;padding:8px 10px;border-radius:10px;color:var(--muted);font:inherit;font-size:13px;display:flex;align-items:center;gap:6px;cursor:pointer}
+.td-add:hover{background:var(--surface-hover);color:var(--ink)}
+.td-invoer{background:var(--surface-1);border:1px solid var(--line);border-radius:12px;padding:10px}
+.td-invoer input{width:100%;border:0;background:transparent;font:inherit;font-size:13.5px;outline:none;padding:2px 0 8px}
+.td-invoer-acties{display:flex;gap:6px}
+.td-klaar-toggle{background:transparent;border:0;color:var(--muted);font:inherit;font-size:12px;padding:4px 10px;cursor:pointer;text-align:left}
+.td-nieuw{width:220px}
+.td-nieuwe-sectie{width:100%;border:1px dashed var(--line);background:transparent;border-radius:14px;padding:12px;color:var(--muted);font:inherit;font-size:13px;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer}
+.td-nieuwe-sectie:hover{color:var(--ink);border-color:var(--ink)}
+@media (max-width:900px){ .td-bord .kcol{width:270px} }
+/* v187: import-mapping */
+.crm-import-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px 12px;margin-bottom:10px}
+.crm-import-grid .field{margin:0;display:flex;flex-direction:column;gap:4px}
+.crm-import-grid .field span{font-size:12px;color:var(--muted)}
 /* v182: Getting started-kaart + teamknoppen in CRM → Setup */
 .crm-start{margin-bottom:14px}
 .crm-start-kop{display:flex;align-items:flex-start;gap:12px;margin-bottom:6px}
@@ -9020,7 +9046,7 @@ function renderNav() {
     </div>`;
   }).join('') + `
     <div class="sidebar-foot">
-      <span class="ver-pill" title="Which build is live, check this after replacing index.html"><span class="ver-dot"></span><span class="ver-text">v186</span></span>
+      <span class="ver-pill" title="Which build is live, check this after replacing index.html"><span class="ver-dot"></span><span class="ver-text">v188</span></span>
       <button class="icon-btn" id="menuKiesBtn" title="Choose which screens you see">${svgIcon('settings')}</button>
       <button class="icon-btn" id="collapseBtn" title="Collapse menu">${svgIcon('chevron-left')}</button>
     </div>`;
@@ -21414,6 +21440,7 @@ function crmTabLeads(el) {
   document.getElementById('crmStatusF').onchange = e => { f.status = e.target.value; crmTekenTab(); };
   document.getElementById('crmCloserF').onchange = e => { f.closer = e.target.value; crmTekenTab(); };
   document.getElementById('crmLinks').onclick = crmLinksModal;
+  { const imB = document.getElementById('crmImport'); if (imB) imB.onclick = crmImportModal; }
   const d = document.getElementById('crmDubbel'); if (d) d.onclick = crmDubbelenModal;
   el.querySelectorAll('[data-lead]').forEach(tr => tr.onclick = () => crmLeadDetail(tr.dataset.lead));
 }
@@ -22050,7 +22077,7 @@ function crmTabVandaag(el) {
   const st = id => document.getElementById(id);
   if (st('crmStartTeam')) st('crmStartTeam').onclick = () => crmTeamLidToevoegen();
   if (st('crmStartLink')) st('crmStartLink').onclick = e => kopieer(location.origin + location.pathname + '#crm-aanmelden=' + WORKSPACE, e.currentTarget);
-  if (st('crmStartLead')) st('crmStartLead').onclick = () => crmLeadModal(null);
+  if (st('crmStartLead')) st('crmStartLead').onclick = () => crmImportModal();
   if (st('crmStartFf')) st('crmStartFf').onclick = () => { CRM.tab = 'setup'; renderCrm(); };
 }
 
@@ -22061,7 +22088,7 @@ function crmStartKaart() {
   const stappen = [
     ['users', 'Add your team', 'Setters and closers with their e-mail address. They sign in with a one-time code.', team.length ? `${team.length} in the team` : null, 'crmStartTeam', 'Add team member'],
     ['link', 'Put the sign-up link live', 'Button on the website and the Meta thank-you page. Every sign-up becomes a lead with source, campaign and ad.', null, 'crmStartLink', 'Copy link'],
-    ['plus', 'Add the first lead', 'By hand works too: every lead gets the same score, closer and follow-up.', null, 'crmStartLead', 'New lead'],
+    ['plus', 'Add the first leads', 'Import your sheet (csv, or paste from Google Sheets): statuses, sources and comments come along. By hand works too.', null, 'crmStartLead', 'Import sheet'],
     ['phone', 'Connect Fireflies', 'Paste the webhook in Fireflies → Integrations. Every call is analysed and lands on the lead.', ff ? 'connected' : null, 'crmStartFf', 'Open Setup'],
   ];
   return `<div class="card crm-start"><div class="crm-start-kop"><div><div class="card-title">Get started</div><p class="card-sub">Four steps, then Today fills itself: calls to close, first messages, kill list.</p></div></div>
@@ -22092,6 +22119,7 @@ function crmTabBord(el) {
     <div class="toolbar">
       <button class="btn btn-primary" id="crmNieuwLead"><i data-ic="plus"></i> New lead</button>
       <button class="btn" id="crmLinks"><i data-ic="link"></i> <span class="desk-only">Sign-up link</span></button>
+      <button class="btn" id="crmImport"><i data-ic="upload"></i> <span class="desk-only">Import</span></button>
       <div class="spacer"></div>
       <select class="sel-klein" id="crmCloserF"><option value="">Everyone</option>${crmTeam().map(p => `<option value="${p.id}" ${f.closer === p.id ? 'selected' : ''}>${escapeHtml(p.naam)}</option>`).join('')}</select>
       <div class="segmented"><button class="seg ${f.weergave === 'table' ? 'active' : ''}" data-w="table">${svgIcon('table', 'ic-14')} Table</button><button class="seg ${f.weergave === 'kanban' ? 'active' : ''}" data-w="kanban">${svgIcon('kanban', 'ic-14')} Kanban</button></div>
@@ -22103,6 +22131,7 @@ function crmTabBord(el) {
       : `<div class="kanban">${stages.filter(([k]) => !['verloren', 'gediskwalificeerd'].includes(k)).map(([k, n]) => { const ls = lijst.filter(l => l.status === k); return `<div class="kcol" style="--g:${CRM_STATUS_KLEUR[k]}"><div class="kcol-head"><span class="g-bar"></span><span class="g-title">${n}</span><span class="count-pill">${ls.length}</span></div><div class="kcol-body">${ls.map(l => { const v = volgende(l); return `<div class="kcard" data-leadopen2="${l.id}" style="cursor:pointer"><div class="kcard-title">${escapeHtml(l.naam)} ${crmScoreChip(crmLiveScore(l))}</div><div class="kcard-meta"><span class="cell">${crmPersoon(l.closer_id)}</span><span class="chip chip-neutral">${escapeHtml(CRM_BRON_LABEL[l.bron] || l.bron || '—')}</span><span class="cell num" style="margin-left:auto">${v ? crmTijd(v.gepland_voor) : ''}</span></div></div>`; }).join('')}${k === 'nieuw' ? `<button class="add-row" style="padding-left:4px;height:34px" data-addlead>${svgIcon('plus', 'ic-14')} Add lead</button>` : ''}</div></div>`; }).join('')}</div>`}`;
   document.getElementById('crmNieuwLead').onclick = () => crmLeadModal(null);
   document.getElementById('crmLinks').onclick = crmLinksModal;
+  { const imB = document.getElementById('crmImport'); if (imB) imB.onclick = crmImportModal; }
   document.getElementById('crmZoek').oninput = e => { f.zoek = e.target.value; clearTimeout(crmTabBord._t); crmTabBord._t = setTimeout(() => { crmTekenTab(); const i = document.getElementById('crmZoek'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 250); };
   document.getElementById('crmCloserF').onchange = e => { f.closer = e.target.value; crmTekenTab(); };
   el.querySelectorAll('[data-w]').forEach(b => b.onclick = () => { f.weergave = b.dataset.w; crmTekenTab(); });
@@ -22186,6 +22215,346 @@ function crmTabSetup(el) {
   el.querySelectorAll('[data-kop]').forEach(b => b.onclick = () => kopieer(document.getElementById(b.dataset.kop).value, b));
   const inst = document.getElementById('crmSetupInst'); inst.closest('details').addEventListener('toggle', e => { if (e.target.open && !inst.dataset.klaar) { crmTabInstellingen(inst); hydrateIcons(inst); inst.dataset.klaar = '1'; } });
 }
+
+/* ===================================================== CRM import (v187)
+   Leads → Import: een .csv/.tsv kiezen of plakken uit Google Sheets. Kolommen worden automatisch herkend
+   (ook het "CRM SALAR & VYV"-blad: Name, Persoon, Toegevoegd, Laatste contactpunt, Status, Laatste contact,
+   Deadline volgend contact, Comment, Telefoon, Email, Industrie, Budget, Interesse, Meeting info). Dubbelen op
+   e-mail, telefoon of naam worden overgeslagen; comment-regels "dd-mm: tekst" worden contactmomenten. */
+const CRM_IMPORT_VELDEN = [
+  ['naam', 'Name', /^(persoon|naam|name|lead|klant|contact|full ?name|voornaam)/i],
+  ['email', 'Email', /e-?mail/i],
+  ['telefoon', 'Phone', /telefoon|phone|tel\b|mobiel|nummer/i],
+  ['instagram', 'Instagram', /insta|ig\b|handle/i],
+  ['status', 'Status', /^status/i],
+  ['bron', 'Source', /contactpunt|bron|source|kanaal|channel|herkomst/i],
+  ['eigenaar', 'Owner (setter)', /^(name|owner|eigenaar|setter|closer|wie|medewerker)$/i],
+  ['aangemeld', 'Date added', /toegevoegd|aangemeld|added|created|datum$|^date$/i],
+  ['laatste_contact', 'Last contact', /laatste contact$|last contact/i],
+  ['volgend_contact', 'Next contact', /deadline|volgend|next|follow/i],
+  ['comment', 'Comments / log', /comment|opmerking|notities?|notes?|log/i],
+  ['branche', 'Industry', /industrie|branche|industry|sector/i],
+  ['budget', 'Budget', /budget|omzet|revenue/i],
+  ['interesse', 'Product interest', /interesse|product|pack|interest/i],
+  ['doel', 'Goal / meeting notes', /meeting|samenvatting|doel|goal|summary|intake/i],
+];
+const CRM_IMPORT_STATUS = [
+  [/blacklist|zwarte lijst/i, 'gediskwalificeerd', true],
+  [/no ?go|disq|diskw|niet geschikt|unqualified/i, 'gediskwalificeerd', false],
+  [/ghost|cancel|annul|lost|verloren|afgewezen|nee\b|niet door/i, 'verloren', false],
+  [/innen|betalen|betaald|won|gewonnen|klant|customer|deal|doorslag|paid|closed/i, 'gewonnen', false],
+  [/offer|aanbod|voorstel|proposal/i, 'aanbod', false],
+  [/show|verschenen|gesproken|call gehad|attended/i, 'verschenen', false],
+  [/no.?show/i, 'no_show', false],
+  [/book|geboekt|gepland|meeting|afspraak/i, 'geboekt', false],
+  [/hold|contact|follow|opvolg|bezig|warm|in gesprek/i, 'contact', false],
+  [/new|nieuw|lead|open/i, 'nieuw', false],
+];
+function crmImportBron(t) {
+  t = (t || '').toLowerCase();
+  if (!t) return null;
+  if (/meta|facebook|fb|ad\b|advert/.test(t)) return 'meta_ad';
+  if (/insta|social|tiktok|linkedin|dm/.test(t)) return 'instagram';
+  if (/youtube|yt/.test(t)) return 'youtube';
+  if (/snap/.test(t)) return 'snapchat';
+  if (/referr|doorverw|via /.test(t)) return 'referral';
+  if (/event|netwerk|diamond|mastermind|seminar|avond/.test(t)) return 'event';
+  if (/warm|netwerk|kennis|vriend/.test(t)) return 'warm_netwerk';
+  return 'overig';
+}
+function crmImportProduct(t) {
+  t = (t || '').toLowerCase();
+  if (!t || /onbekend|unknown|^0/.test(t)) return null;
+  if (/marrak|incentive|reis|trip/.test(t)) return 'marrakech';
+  if (/diamond|mastermind|platinum|gold|silver|bronze|pack/.test(t)) return 'mastermind';
+  return 'overig';
+}
+function crmImportStatus(t) {
+  for (const [re, st, kill] of CRM_IMPORT_STATUS) if (re.test(t || '')) return { status: st, kill };
+  return { status: (t || '').trim() ? 'contact' : 'nieuw', kill: false };
+}
+/* dd-mm(-jjjj), d/m/jjjj, jjjj-mm-dd → ISO; zonder jaar: dit jaar, of vorig jaar als het in de toekomst zou liggen */
+function crmImportDatum(t, laatJaar) {
+  if (!t) return null; t = String(t).trim();
+  let m = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/); if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+  m = t.match(/^(\d{1,2})[-\/.](\d{1,2})(?:[-\/.](\d{2,4}))?/); if (!m) return null;
+  const d = +m[1], mo = +m[2]; if (d < 1 || d > 31 || mo < 1 || mo > 12) return null;
+  let j = m[3] ? +m[3] : null; if (j && j < 100) j += 2000;
+  if (!j) { const nu = new Date(); j = nu.getFullYear(); const kand = new Date(j, mo - 1, d); if (!laatJaar && kand > nu) j -= 1; }
+  return `${j}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+/* CSV/TSV met aanhalingstekens en regeleinden in cellen */
+function crmImportParse(tekst) {
+  tekst = (tekst || '').replace(/^﻿/, '');
+  const eerste = tekst.split(/\r?\n/)[0] || '';
+  const sep = eerste.includes('\t') ? '\t' : (eerste.split(';').length > eerste.split(',').length ? ';' : ',');
+  const rijen = []; let rij = [], cel = '', q = false;
+  for (let i = 0; i < tekst.length; i++) {
+    const c = tekst[i];
+    if (q) { if (c === '"') { if (tekst[i + 1] === '"') { cel += '"'; i++; } else q = false; } else cel += c; continue; }
+    if (c === '"') { q = true; continue; }
+    if (c === sep) { rij.push(cel); cel = ''; continue; }
+    if (c === '\n' || c === '\r') { if (c === '\r' && tekst[i + 1] === '\n') i++; rij.push(cel); cel = ''; if (rij.some(x => x.trim())) rijen.push(rij); rij = []; continue; }
+    cel += c;
+  }
+  rij.push(cel); if (rij.some(x => x.trim())) rijen.push(rij);
+  if (!rijen.length) return { kop: [], rijen: [] };
+  const kop = rijen[0].map(h => h.trim());
+  return { kop, rijen: rijen.slice(1).map(r => Object.fromEntries(kop.map((h, i) => [h, (r[i] || '').trim()]))) };
+}
+function crmImportAutoMap(kop) {
+  const map = {}; const gebruikt = new Set();
+  /* "Name" + "Persoon" naast elkaar (Salar-blad): Persoon = lead, Name = eigenaar */
+  const heeftPersoon = kop.some(h => /^persoon$/i.test(h));
+  CRM_IMPORT_VELDEN.forEach(([veld, , re]) => {
+    const h = kop.find(h => !gebruikt.has(h) && re.test(h) && !(veld === 'naam' && heeftPersoon && /^name$/i.test(h)) && !(veld === 'eigenaar' && !heeftPersoon && /^name$/i.test(h)));
+    if (h) { map[veld] = h; gebruikt.add(h); }
+  });
+  return map;
+}
+function crmImportPersoon(naam) {
+  const n = (naam || '').trim().toLowerCase(); if (!n) return null;
+  const kandidaten = Object.entries(DB.personByName || {}).filter(([, id]) => typeof persoonZichtbaar !== 'function' || persoonZichtbaar(id));
+  const hit = kandidaten.find(([nm]) => nm.toLowerCase() === n) || kandidaten.find(([nm]) => nm.toLowerCase().split(' ')[0] === n.split(' ')[0]);
+  return hit ? hit[1] : null;
+}
+const crmImportTel = t => (t || '').replace(/[^\d+]/g, '').replace(/^00/, '+');
+function crmImportRij(r, map) {
+  const g = v => map[v] ? (r[map[v]] || '').trim() : '';
+  const naam = g('naam'); if (!naam) return null;
+  const st = crmImportStatus(g('status'));
+  const notitie = [
+    g('status') && `Status (import): ${g('status')}`,
+    g('bron') && `Contactpunt: ${g('bron')}`,
+    g('budget') && `Budget: ${g('budget')}`,
+    g('interesse') && `Interesse: ${g('interesse')}`,
+    g('volgend_contact') && `Next contact: ${g('volgend_contact')}`,
+    g('eigenaar') && !crmImportPersoon(g('eigenaar')) && `Owner: ${g('eigenaar')}`,
+  ].filter(Boolean).join('\n');
+  const aangemeld = crmImportDatum(g('aangemeld')) || crmImportDatum(g('laatste_contact')) || null;
+  const lead = {
+    naam, email: (g('email').match(/[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+/) || [null])[0], telefoon: crmImportTel(g('telefoon')) || null,
+    instagram: g('instagram').replace(/^@/, '') || null,
+    bron: crmImportBron(g('bron')) || 'overig', product_interesse: crmImportProduct(g('interesse')),
+    branche: g('branche') ? g('branche').toLowerCase().slice(0, 60) : null,
+    doel: g('doel') ? g('doel').slice(0, 2000) : null,
+    status: st.status, kill_list: st.kill,
+    setter_id: crmImportPersoon(g('eigenaar')), notitie: notitie || null,
+    aangemeld_op: aangemeld ? aangemeld + 'T12:00:00Z' : undefined,
+    eerste_contact_op: crmImportDatum(g('laatste_contact')) ? crmImportDatum(g('laatste_contact')) + 'T12:00:00Z' : undefined,
+    toewijzing: 'hand',
+  };
+  if (lead.aangemeld_op === undefined) delete lead.aangemeld_op;
+  if (lead.eerste_contact_op === undefined) delete lead.eerste_contact_op;
+  /* comment-regels "dd-mm: tekst" → contactmomenten */
+  const log = []; const cm = g('comment');
+  if (cm) {
+    const delen = cm.split(/(?=(?:^|\n|\s)\d{1,2}-\d{1,2}(?:-\d{2,4})?:)/).map(s => s.trim()).filter(Boolean);
+    delen.forEach(d => {
+      const m = d.match(/^(\d{1,2}-\d{1,2}(?:-\d{2,4})?):\s*(.*)$/s);
+      const datum = m ? crmImportDatum(m[1]) : null; const tekst = (m ? m[2] : d).trim();
+      if (!tekst) return;
+      const type = /gebeld|bellen|belpoging|call|voicemail/i.test(tekst) ? 'bellen' : /app|whatsapp/i.test(tekst) ? 'whatsapp' : /mail/i.test(tekst) ? 'email' : 'dm';
+      log.push({ type, tijdstip: datum ? datum + 'T12:00:00Z' : null, notitie: tekst.slice(0, 1000) });
+    });
+  }
+  return { lead, log, sleutel: { email: (lead.email || '').toLowerCase(), tel: (lead.telefoon || '').replace(/\D/g, '').slice(-9), naam: naam.toLowerCase() } };
+}
+function crmImportModal() {
+  const html = `<div class="crm-import">
+    <p class="card-sub" style="margin:0 0 10px">Choose a .csv/.tsv, or copy all cells in Google Sheets (Cmd+A, Cmd+C) and paste below. Columns are matched automatically; check the mapping, then import. Existing leads (same e-mail, phone or name) are skipped.</p>
+    <div class="field-row"><div class="field"><label>File</label><input type="file" id="imBestand" accept=".csv,.tsv,.txt"></div></div>
+    <div class="field"><label>Or paste</label><textarea id="imPlak" rows="4" placeholder="Name	Persoon	Status	Email…"></textarea></div>
+    <div id="imMapping"></div>
+    <div id="imPreview"></div>
+  </div>`;
+  crmModal('Import leads', html, async () => {
+    const st = window.__crmImport; if (!st || !st.klaar || !st.klaar.length) return toast('Nothing to import yet.');
+    const knop = document.getElementById('saveModal'); if (knop) knop.disabled = true;
+    let n = 0, nl = 0, fout = 0;
+    for (let i = 0; i < st.klaar.length; i += 40) {
+      const brok = st.klaar.slice(i, i + 40);
+      try {
+        const { data, error } = await sb.from('crm_leads').insert(brok.map(x => Object.assign({ agency: WORKSPACE, gemaakt_door: (ME || {}).id }, x.lead))).select('id,naam,email');
+        if (error) throw error;
+        n += (data || []).length;
+        const logs = [];
+        (data || []).forEach((d, k) => (brok[k].log || []).forEach(c => logs.push({ lead_id: d.id, person_id: brok[k].lead.setter_id || (ME || {}).id, type: c.type, richting: 'uit', doel: 'follow_up', tijdstip: c.tijdstip || d.created_at || new Date().toISOString(), notitie: c.notitie })));
+        if (logs.length) { const { error: e2 } = await sb.from('crm_contacten').insert(logs); if (!e2) nl += logs.length; }
+      } catch (e) { fout += brok.length; console.warn('import', e.message || e); }
+      toast(`Importing… ${Math.min(i + 40, st.klaar.length)} / ${st.klaar.length}`);
+    }
+    closeModal(); CRM.geladen = 0; await renderCrm();
+    toast(`${n} lead${n === 1 ? '' : 's'} imported${nl ? `, ${nl} log entries` : ''}${st.dubbel ? `, ${st.dubbel} already existed` : ''}${fout ? `, ${fout} failed` : ''}.`, 7000);
+  }, 'Import');
+  const mo = document.querySelector('.modal'); if (mo) mo.classList.add('modal-breed');
+  window.__crmImport = { kop: [], rijen: [], map: {}, klaar: [], dubbel: 0 };
+  const lees = tekst => { const p = crmImportParse(tekst); window.__crmImport.kop = p.kop; window.__crmImport.rijen = p.rijen; window.__crmImport.map = crmImportAutoMap(p.kop); crmImportTekenMapping(); };
+  document.getElementById('imBestand').onchange = e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => lees(String(r.result)); r.readAsText(f, 'utf-8'); };
+  document.getElementById('imPlak').oninput = e => { if ((e.target.value || '').trim().length > 20) lees(e.target.value); };
+}
+function crmImportTekenMapping() {
+  const st = window.__crmImport; const el = document.getElementById('imMapping'); if (!el) return;
+  if (!st.kop.length) { el.innerHTML = ''; return; }
+  el.innerHTML = `<div class="crm-sectie">Columns · ${st.rijen.length} rows</div><div class="crm-import-grid">${CRM_IMPORT_VELDEN.map(([veld, label]) => `
+    <label class="field"><span>${label}</span><select data-imveld="${veld}" class="sel-klein"><option value="">—</option>${st.kop.map(h => `<option value="${escapeHtml(h)}" ${st.map[veld] === h ? 'selected' : ''}>${escapeHtml(h)}</option>`).join('')}</select></label>`).join('')}</div>`;
+  el.querySelectorAll('[data-imveld]').forEach(s => s.onchange = () => { if (s.value) st.map[s.dataset.imveld] = s.value; else delete st.map[s.dataset.imveld]; crmImportPreview(); });
+  crmImportPreview();
+}
+function crmImportPreview() {
+  const st = window.__crmImport; const el = document.getElementById('imPreview'); if (!el) return;
+  const bestaand = { email: new Set(), tel: new Set(), naam: new Set() };
+  (CRM.leads || []).forEach(l => { if (l.email) bestaand.email.add(l.email.toLowerCase()); if (l.telefoon) bestaand.tel.add(l.telefoon.replace(/\D/g, '').slice(-9)); if (l.naam) bestaand.naam.add(l.naam.toLowerCase()); });
+  const gezien = { email: new Set(), tel: new Set(), naam: new Set() };
+  st.klaar = []; st.dubbel = 0; let leeg = 0;
+  st.rijen.forEach(r => {
+    const x = crmImportRij(r, st.map); if (!x) { leeg++; return; }
+    const k = x.sleutel;
+    const dub = (k.email && (bestaand.email.has(k.email) || gezien.email.has(k.email))) || (k.tel && k.tel.length >= 9 && (bestaand.tel.has(k.tel) || gezien.tel.has(k.tel))) || (!k.email && !k.tel && (bestaand.naam.has(k.naam) || gezien.naam.has(k.naam)));
+    if (dub) { st.dubbel++; return; }
+    if (k.email) gezien.email.add(k.email); if (k.tel) gezien.tel.add(k.tel); gezien.naam.add(k.naam);
+    st.klaar.push(x);
+  });
+  const perStatus = {}; st.klaar.forEach(x => perStatus[x.lead.status] = (perStatus[x.lead.status] || 0) + 1);
+  const logN = st.klaar.reduce((s, x) => s + x.log.length, 0);
+  el.innerHTML = `<div class="crm-sectie">Preview</div>
+    <p class="card-sub"><b>${st.klaar.length}</b> new lead${st.klaar.length === 1 ? '' : 's'}${st.dubbel ? ` · ${st.dubbel} already in the CRM (skipped)` : ''}${leeg ? ` · ${leeg} rows without a name (skipped)` : ''}${logN ? ` · ${logN} log entries from comments` : ''}</p>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">${Object.entries(perStatus).map(([s, n]) => `<span class="chip" style="--c:${CRM_STATUS_KLEUR[s] || '#94A3B8'}">${CRM_STATUS_LABEL[s] || s} ${n}</span>`).join(' ')}</div>
+    <table class="crm-tabel klein"><thead><tr><th>Name</th><th>Status</th><th>Source</th><th>Setter</th><th>Email / phone</th><th>Log</th></tr></thead><tbody>
+    ${st.klaar.slice(0, 8).map(x => `<tr><td><b>${escapeHtml(x.lead.naam)}</b></td><td>${CRM_STATUS_LABEL[x.lead.status]}</td><td>${CRM_BRON_LABEL[x.lead.bron] || x.lead.bron}</td><td>${x.lead.setter_id ? escapeHtml(DB.nameById[x.lead.setter_id] || '') : '—'}</td><td>${escapeHtml(x.lead.email || x.lead.telefoon || '—')}</td><td>${x.log.length || '—'}</td></tr>`).join('')}
+    ${st.klaar.length > 8 ? `<tr><td colspan="6" class="muted">… and ${st.klaar.length - 8} more</td></tr>` : ''}</tbody></table>`;
+}
+
+/* ===================================================== To-do bord (v188)
+   My work in Salar OS: een bord zoals Todoist. Elke lijst is een kolom (Marketing, Sales, …), elke taak een
+   kaart met een rondje. Iedereen in het team ziet alle kolommen; "+ New section" maakt een nieuwe lijst,
+   "+ Add task" onderaan een kolom voegt direct toe. Klik op een kaart: aan iemand geven, deadline, notitie. */
+let tdFilter = 'alle';   // alle | mij
+let tdToonKlaar = {};    // per lijst: afgevinkte taken uitgeklapt
+
+function tdLijsten() {
+  const me = (ME || {}).id;
+  const naam = id => (DB.nameById || {})[id] || '';
+  return (TAAK_LIJSTEN || []).filter(l => l.eigenaar === me || (typeof persoonZichtbaar !== 'function' || persoonZichtbaar(l.eigenaar)))
+    .sort((a, b) => (a.eigenaar === me ? 0 : 1) - (b.eigenaar === me ? 0 : 1) || naam(a.eigenaar).localeCompare(naam(b.eigenaar)) || (a.volgorde || 0) - (b.volgorde || 0));
+}
+async function renderWerkTeamBord(el) {
+  const team = Object.keys(DB.nameById || {}).filter(pid => persoonZichtbaar(pid) && (PEOPLE_ROL[pid] || '') !== 'klant');
+  el.innerHTML = `
+    <div class="ed-greet">
+      <div>
+        <h1 class="ed-hi">${werkGroet()}, ${escapeHtml(((ME || {}).naam || '').split(' ')[0] || 'there')}</h1>
+        <div class="ed-date">${werkDatum()} · ${team.length} in the team</div>
+      </div>
+    </div>
+    <div class="toolbar">
+      <button class="btn btn-primary" id="tdNieuweSectie"><i data-ic="plus"></i> New section</button>
+      <button class="btn" id="tdPlak" title="Paste a list from ChatGPT or Notion"><i data-ic="copy"></i> <span class="desk-only">Paste list</span></button>
+      <div class="spacer"></div>
+      <div class="segmented"><button class="seg ${tdFilter === 'alle' ? 'active' : ''}" data-tdf="alle">Everyone</button><button class="seg ${tdFilter === 'mij' ? 'active' : ''}" data-tdf="mij">Mine</button></div>
+    </div>
+    <div class="pipe-scroll"><div class="kanban td-bord" id="tdBord"><p class="empty-note">Loading…</p></div></div>`;
+  hydrateIcons(el);
+  await taakLaad();
+  if (!(TAAK_LIJSTEN || []).some(l => l.eigenaar === (ME || {}).id)) { const l = await DATA.taakLijstNieuw('My tasks'); if (l) TAAK_LIJSTEN.push(l); }
+  if (!taakLijstNu || String(taakLijstNu).startsWith('__')) { const m = TAAK_LIJSTEN.find(l => l.eigenaar === (ME || {}).id); if (m) taakLijstNu = m.id; }
+  el.querySelectorAll('[data-tdf]').forEach(b => b.onclick = () => { tdFilter = b.dataset.tdf; renderWerkTeamBord(el); });
+  document.getElementById('tdNieuweSectie').onclick = () => tdSectieModal(null);
+  document.getElementById('tdPlak').onclick = () => taakPlakModal();
+  tdTeken();
+}
+function tdTeken() {
+  const bord = document.getElementById('tdBord'); if (!bord) return;
+  const me = (ME || {}).id; const vandaag = new Date().toISOString().slice(0, 10);
+  const lijsten = tdLijsten();
+  const kaart = t => {
+    const wie = t.toegewezenAan || null;
+    const laat = t.deadline && !t.klaar && t.deadline < vandaag;
+    return `<div class="kcard td-kaart ${t.klaar ? 'af' : ''}" data-tdkaart="${t.id}">
+      <button class="td-vink ${t.klaar ? 'aan' : ''} ${laat ? 'laat' : ''}" data-tdvink="${t.id}" aria-label="Done">${t.klaar ? svgIcon('check', 'ic-12') : ''}</button>
+      <div class="td-tekst">
+        <div class="kcard-title">${escapeHtml(t.titel)}</div>
+        ${(wie || t.deadline || t.notitie) ? `<div class="kcard-meta">${wie ? personCell((DB.nameById || {})[wie] || '') : ''}${t.deadline ? `<span class="chip chip-neutral ${laat ? 'td-laat' : ''}">${svgIcon('calendar', 'ic-12')} ${fmtDate(t.deadline)}</span>` : ''}${t.notitie ? `<span class="muted" title="${escapeHtml(t.notitie)}">${svgIcon('file', 'ic-12')}</span>` : ''}</div>` : ''}
+      </div></div>`;
+  };
+  bord.innerHTML = lijsten.map(l => {
+    let taken = (TAKEN || []).filter(t => t.lijstId === l.id);
+    if (tdFilter === 'mij') taken = taken.filter(t => t.toegewezenAan === me || (!t.toegewezenAan && l.eigenaar === me));
+    const open = taken.filter(t => !t.klaar).sort((a, b) => (a.volgorde || 0) - (b.volgorde || 0));
+    const klaar = taken.filter(t => t.klaar).sort((a, b) => (b.klaarOp || '') < (a.klaarOp || '') ? -1 : 1);
+    const van = l.eigenaar !== me ? personCell((DB.nameById || {})[l.eigenaar] || '') : '';
+    return `<div class="kcol" data-tdlijst="${l.id}">
+      <div class="kcol-head"><span class="g-title">${escapeHtml(l.naam)}</span><span class="count-pill">${open.length}</span>${van}<span class="spacer"></span><button class="icon-btn" data-tdmenu="${l.id}" title="Rename or archive">${svgIcon('gripdots', 'ic-14')}</button></div>
+      <div class="kcol-body">
+        ${open.map(kaart).join('')}
+        ${klaar.length ? `<button class="td-klaar-toggle" data-tdklaar="${l.id}">${tdToonKlaar[l.id] ? 'Hide' : 'Show'} ${klaar.length} done</button>${tdToonKlaar[l.id] ? klaar.map(kaart).join('') : ''}` : ''}
+        <div class="td-add-wrap"><button class="td-add" data-tdadd="${l.id}">${svgIcon('plus', 'ic-14')} Add task</button></div>
+      </div></div>`;
+  }).join('') + `<div class="kcol td-nieuw"><button class="td-nieuwe-sectie" id="tdNieuweSectie2">${svgIcon('plus', 'ic-14')} New section</button></div>`;
+  hydrateIcons(bord);
+  tdWire(bord);
+}
+function tdWire(bord) {
+  const n2 = document.getElementById('tdNieuweSectie2'); if (n2) n2.onclick = () => tdSectieModal(null);
+  bord.querySelectorAll('[data-tdmenu]').forEach(b => b.onclick = e => { e.stopPropagation(); tdSectieModal(b.dataset.tdmenu); });
+  bord.querySelectorAll('[data-tdklaar]').forEach(b => b.onclick = () => { tdToonKlaar[b.dataset.tdklaar] = !tdToonKlaar[b.dataset.tdklaar]; tdTeken(); });
+  bord.querySelectorAll('[data-tdvink]').forEach(b => b.onclick = async e => {
+    e.stopPropagation();
+    const t = (TAKEN || []).find(x => x.id === b.dataset.tdvink); if (!t) return;
+    t.klaar = !t.klaar; t.klaarOp = t.klaar ? new Date().toISOString() : null;
+    tdTeken(); await DATA.taakUpdate(t.id, { klaar: t.klaar });
+  });
+  bord.querySelectorAll('[data-tdkaart]').forEach(k => k.onclick = e => { if (e.target.closest('button')) return; taakMenu(k.dataset.tdkaart); });
+  bord.querySelectorAll('[data-tdadd]').forEach(b => b.onclick = () => tdInvoer(b.dataset.tdadd));
+}
+/* "+ Add task" wordt een invoerveld; Enter voegt toe en houdt het veld open, Esc sluit */
+function tdInvoer(lijstId) {
+  const kol = document.querySelector(`[data-tdlijst="${lijstId}"] .td-add-wrap`); if (!kol) return;
+  kol.innerHTML = `<div class="td-invoer"><input id="tdNieuw_${lijstId}" placeholder="Task name" autocomplete="off"><div class="td-invoer-acties"><button class="btn btn-sm btn-primary" data-tdok="${lijstId}">Add task</button><button class="btn btn-sm" data-tdstop="${lijstId}">Cancel</button></div></div>`;
+  const inp = document.getElementById('tdNieuw_' + lijstId); inp.focus();
+  const voeg = async () => {
+    const titel = inp.value.trim(); if (!titel) return;
+    inp.value = ''; inp.disabled = true;
+    const t = await DATA.taakNieuw(lijstId, titel);
+    inp.disabled = false;
+    if (t) { if (!t.lijstId) t.lijstId = lijstId; TAKEN.push(t); tdTeken(); tdInvoer(lijstId); }
+    else inp.focus();
+  };
+  inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); voeg(); } if (e.key === 'Escape') tdTeken(); };
+  kol.querySelector('[data-tdok]').onclick = voeg;
+  kol.querySelector('[data-tdstop]').onclick = () => tdTeken();
+  inp.scrollIntoView({ block: 'nearest' });
+}
+/* sectie (lijst) aanmaken, hernoemen of archiveren */
+function tdSectieModal(lijstId) {
+  const l = lijstId ? (TAAK_LIJSTEN || []).find(x => x.id === lijstId) : null;
+  const mag = !l || l.eigenaar === (ME || {}).id || (typeof isStaff === 'function' && isStaff());
+  openModal(l ? 'Section' : 'New section', `
+    <div class="field"><label>Name</label><input id="tdSecNaam" value="${escapeHtml(l ? l.naam : '')}" placeholder="Marketing, Sales, Fulfillment…" ${mag ? '' : 'disabled'}></div>
+    ${l ? `<p class="modal-note">${l.eigenaar === (ME || {}).id ? 'Your section; everyone in the team sees it.' : `Section of ${escapeHtml((DB.nameById || {})[l.eigenaar] || '')}. You can add tasks to it.`}</p>` : '<p class="modal-note">A section is a column on the board. Everyone in the team sees it and can add tasks.</p>'}
+    ${l && mag ? `<button class="btn btn-ghost tk-weg" id="tdSecWeg">${svgIcon('trash', 'ic-12')} Archive section</button>` : ''}
+  `, mag ? async () => {
+    const naam = (val('tdSecNaam') || '').trim(); if (!naam) return toast('Give the section a name.');
+    if (!l) { const nw = await DATA.taakLijstNieuw(naam); if (nw) { TAAK_LIJSTEN.push(nw); taakLijstNu = nw.id; } }
+    else if (naam !== l.naam) { const { error } = await sb.from('taak_lijsten').update({ naam }).eq('id', l.id); if (error) return toast('Could not rename: ' + error.message); l.naam = naam; }
+    closeModal(); tdTeken();
+  } : null, l ? 'Save' : 'Add');
+  setTimeout(() => {
+    const inp = document.getElementById('tdSecNaam'); if (inp && !l) inp.focus();
+    const weg = document.getElementById('tdSecWeg');
+    if (weg) weg.onclick = async () => {
+      const open = (TAKEN || []).filter(t => t.lijstId === l.id && !t.klaar).length;
+      weg.textContent = open ? `Archive with ${open} open task${open === 1 ? '' : 's'}? Click again.` : 'Archiving…';
+      if (open && !weg.dataset.zeker) { weg.dataset.zeker = '1'; return; }
+      const { error } = await sb.from('taak_lijsten').update({ gearchiveerd_op: new Date().toISOString() }).eq('id', l.id);
+      if (error) return toast('Could not archive: ' + error.message);
+      TAAK_LIJSTEN = TAAK_LIJSTEN.filter(x => x.id !== l.id); closeModal(); tdTeken();
+    };
+  }, 40);
+}
+/* het Task-venster (geven, deadline, notitie) tekent daarna het bord opnieuw */
+const __taakTekenLijst = taakTeken;
+taakTeken = function () { if (document.getElementById('tdBord')) return tdTeken(); return __taakTekenLijst(); };
 
 /* ================================================================= LEGAL */
 
@@ -41202,7 +41571,7 @@ function renderMijnWerk() {
      blokkades van het team, wie z'n EOD indiende, klanten die aandacht
      vragen. Zodra hij via de teamkiezer op een editor klikt, valt hij terug
      op het gewone bord van die editor. */
-  if ((merkProfiel() || {}).eigenBord) return renderWerkTeamTodo(el);
+  if ((merkProfiel() || {}).eigenBord) return renderWerkTeamBord(el);
   if (bekijktZichzelf && isStaff() && !eodMaaktVideos((ME || {}).id)) {
     return renderWerkCommand(el, vandaag);
   }
