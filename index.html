@@ -9020,7 +9020,7 @@ function renderNav() {
     </div>`;
   }).join('') + `
     <div class="sidebar-foot">
-      <span class="ver-pill" title="Which build is live, check this after replacing index.html"><span class="ver-dot"></span><span class="ver-text">v185</span></span>
+      <span class="ver-pill" title="Which build is live, check this after replacing index.html"><span class="ver-dot"></span><span class="ver-text">v186</span></span>
       <button class="icon-btn" id="menuKiesBtn" title="Choose which screens you see">${svgIcon('settings')}</button>
       <button class="icon-btn" id="collapseBtn" title="Collapse menu">${svgIcon('chevron-left')}</button>
     </div>`;
@@ -11658,6 +11658,7 @@ function uitlegTekst(sleutel) {
   const klant = typeof isKlantBeeld === 'function' && isKlantBeeld();
   if (klant) return u.klant ? Object.assign({ stappen: null }, u, u.klant) : null;
   if (!u.titel) return null;
+  if (sleutel === 'mijnwerk' && (merkProfiel() || {}).eigenBord) return Object.assign({}, u, { kort: 'The team’s to-do, in one place.', wat: 'Your own lists, what is assigned to you, and everyone else’s lists under Team. Whole team shows every open task.', hoe: ['Add a task, press Enter.', 'Give it to someone via the ⋮ menu.', 'Tick it off; it stays visible under “done”.'] });
   return u;
 }
 
@@ -18772,11 +18773,11 @@ function beheerMensen() {
   const perRol = {};
   mensen.forEach(p => { (perRol[PEOPLE_ROL[p.id] || 'editor'] ||= []).push(p); });
 
-  return ROL_VOLGORDE.filter(r => perRol[r] && r !== 'klant').map(rol => `
+  return ROL_VOLGORDE.filter(r => perRol[r] && (r !== 'klant' || merkProfiel())).map(rol => `
     <div class="rol-blok" style="--rk:${ROL_KLEUR[rol] || '#64748B'}">
       <div class="rol-kop">
         <span class="rol-streep"></span>
-        <span class="rol-naam">${rolLabel(rol)}</span>
+        <span class="rol-naam">${rol === 'klant' && merkProfiel() ? 'No role yet — open the card and pick Admin or Setter / closer' : rolLabel(rol)}</span>
         <span class="count-pill">${perRol[rol].length}</span>
       </div>
       ${perRol[rol].map(p => {
@@ -38473,20 +38474,31 @@ function taakTeken() {
   const vak = document.getElementById('taakInhoud'); if (!vak) return;
   const kies = document.getElementById('taakLijstKies');
   const mijnLijsten = TAAK_LIJSTEN.filter(l => l.eigenaar === taakMijn());
+  const teamToon = !!(merkProfiel() || {}).eigenBord;
+  const teamLijsten = teamToon ? TAAK_LIJSTEN.filter(l => l.eigenaar !== taakMijn() && persoonZichtbaar(l.eigenaar)) : [];
   if (kies) {
     kies.innerHTML = mijnLijsten.map(l => `<option value="${l.id}" ${l.id === taakLijstNu ? 'selected' : ''}>${escapeHtml(l.naam)}</option>`).join('')
-      + `<option value="__aan_mij">Assigned to me</option><option value="__nieuw">+ New list…</option>`;
+      + `<option value="__aan_mij" ${taakLijstNu === '__aan_mij' ? 'selected' : ''}>Assigned to me</option>`
+      + (teamToon ? `<option value="__team" ${taakLijstNu === '__team' ? 'selected' : ''}>Whole team</option>` : '')
+      + (teamLijsten.length ? `<optgroup label="Team">${teamLijsten.map(l => `<option value="${l.id}" ${l.id === taakLijstNu ? 'selected' : ''}>${escapeHtml(taakNaam(l.eigenaar).split(' ')[0])} · ${escapeHtml(l.naam)}</option>`).join('')}</optgroup>` : '')
+      + `<option value="__nieuw">+ New list…</option>`;
   }
 
-  const aanMij = taakLijstNu === '__aan_mij';
-  let lijst = aanMij
+  const heelTeam = taakLijstNu === '__team';
+  const aanMij = taakLijstNu === '__aan_mij' || heelTeam;
+  const lijstVan = TAAK_LIJSTEN.find(l => l.id === taakLijstNu);
+  const andermans = !!(lijstVan && lijstVan.eigenaar !== taakMijn());
+  let lijst = heelTeam
+    ? TAKEN.filter(t => !t.klaar && (persoonZichtbaar(t.toegewezenAan || t.eigenaar)))
+    : taakLijstNu === '__aan_mij'
     ? TAKEN.filter(t => t.toegewezenAan === taakMijn() && t.eigenaar !== taakMijn())
     : TAKEN.filter(t => t.lijstId === taakLijstNu);
+  if (heelTeam) lijst = lijst.sort((a, b) => taakNaam(a.toegewezenAan || a.eigenaar).localeCompare(taakNaam(b.toegewezenAan || b.eigenaar)) || a.volgorde - b.volgorde);
   const open = lijst.filter(t => !t.klaar).sort((a, b) => a.volgorde - b.volgorde);
   const klaar = lijst.filter(t => t.klaar).sort((a, b) => (b.klaarOp || '') < (a.klaarOp || '') ? -1 : 1);
 
   const regel = t => {
-    const teamNaam = t.toegewezenAan && t.toegewezenAan !== taakMijn() ? taakNaam(t.toegewezenAan) : '';
+    const teamNaam = (heelTeam || andermans) ? taakNaam(t.toegewezenAan || t.eigenaar) : (t.toegewezenAan && t.toegewezenAan !== taakMijn() ? taakNaam(t.toegewezenAan) : '');
     const laat = t.deadline && !t.klaar && t.deadline < new Date().toISOString().slice(0, 10);
     return `<div class="taak-regel ${t.klaar ? 'af' : ''}" data-taak="${t.id}">
       <button class="taak-vink ${t.klaar ? 'aan' : ''}" data-taakvink="${t.id}" aria-label="Done">${t.klaar ? svgIcon('check', 'ic-12') : ''}</button>
@@ -38503,7 +38515,7 @@ function taakTeken() {
       <input id="taakNieuw" placeholder="Add a task, press Enter" autocomplete="off">
     </div>`}
     <div class="taak-lijst">${open.length ? open.map(regel).join('')
-      : `<p class="muted taak-leeg">${aanMij ? 'Nothing assigned to you.' : 'Nothing open. Add one above, or paste a list.'}</p>`}</div>
+      : `<p class="muted taak-leeg">${heelTeam ? 'Nothing open in the team.' : aanMij ? 'Nothing assigned to you.' : 'Nothing open. Add one above, or paste a list.'}</p>`}</div>
     ${klaar.length ? `<button class="taak-klaar-toggle" id="taakToonKlaar">${taakToonKlaar ? 'Hide' : 'Show'} ${klaar.length} done</button>
       ${taakToonKlaar ? `<div class="taak-lijst af">${klaar.map(regel).join('')}</div>` : ''}` : ''}`;
   hydrateIcons(vak);
@@ -38549,7 +38561,7 @@ function taakWire() {
 
 function taakMenu(id) {
   const t = TAKEN.find(x => x.id === id); if (!t) return;
-  const team = Object.entries(DB.personByName || {}).filter(([, pid]) => pid !== t.toegewezenAan);
+  const team = Object.entries(DB.personByName || {}).filter(([, pid]) => pid !== t.toegewezenAan && persoonZichtbaar(pid) && (PEOPLE_ROL[pid] || '') !== 'klant');
   openModal('Task', `
     <div class="field"><label>Task</label><input id="tkTitel" value="${escapeHtml(t.titel)}"></div>
     <div class="field-row">
@@ -38593,7 +38605,7 @@ function taakPlakModal() {
       <textarea id="tkPlak" rows="9" placeholder="- [ ] Call Pim about the rev-share&#10;2. Schedule reels for Wesley&#10;• Pay the VA invoice"></textarea></div>
     <div class="field"><label>Give all of them to <span class="eod-opt">optional</span></label>
       <select id="tkPlakWie"><option value="">Me</option>
-        ${Object.entries(DB.personByName || {}).filter(([, pid]) => pid !== taakMijn())
+        ${Object.entries(DB.personByName || {}).filter(([, pid]) => pid !== taakMijn() && persoonZichtbaar(pid) && (PEOPLE_ROL[pid] || '') !== 'klant')
           .map(([n, pid]) => `<option value="${pid}">${escapeHtml(n)}</option>`).join('')}
       </select></div>
   `, async () => {
@@ -38616,7 +38628,7 @@ async function taakStart() {
     if (l) TAAK_LIJSTEN.push(l);
   }
   const mijn = TAAK_LIJSTEN.filter(l => l.eigenaar === taakMijn());
-  if (!taakLijstNu || (!mijn.some(l => l.id === taakLijstNu) && taakLijstNu !== '__aan_mij')) {
+  if (!taakLijstNu || (!mijn.some(l => l.id === taakLijstNu) && !TAAK_LIJSTEN.some(l => l.id === taakLijstNu) && taakLijstNu !== '__aan_mij' && taakLijstNu !== '__team')) {
     taakLijstNu = mijn.length ? mijn[0].id : '__aan_mij';
   }
   taakTeken();
@@ -40940,6 +40952,21 @@ function financeInboxKaart() {
   </div>`;
 }
 
+/* v186: My work zonder agency-blokken — de to-do van het team, iedereen ziet elkaars lijsten */
+function renderWerkTeamTodo(el) {
+  const team = Object.keys(DB.nameById || {}).filter(pid => persoonZichtbaar(pid) && (PEOPLE_ROL[pid] || '') !== 'klant');
+  el.innerHTML = `
+    <div class="ed-greet">
+      <div>
+        <h1 class="ed-hi">${werkGroet()}, ${escapeHtml(((ME || {}).naam || '').split(' ')[0] || 'there')}</h1>
+        <div class="ed-date">${werkDatum()} · ${team.length} in the team</div>
+      </div>
+    </div>
+    ${typeof taakSectie === 'function' ? taakSectie() : ''}
+    <p class="modal-note" style="margin-top:10px">Everyone sees everyone's lists: pick a teammate under <b>Team</b>, or <b>Whole team</b> for all open tasks. Give a task to someone via the ⋮ menu; it shows up under their “Assigned to me”.</p>`;
+  hydrateIcons(el);
+  if (typeof taakStart === 'function') taakStart();
+}
 function renderWerkCommand(el, vandaag) {
   const teamIds = eodTeamIds();
   const eodToday = (EOD_LIJST || []).filter(x => x.datum === vandaag);
@@ -41175,6 +41202,7 @@ function renderMijnWerk() {
      blokkades van het team, wie z'n EOD indiende, klanten die aandacht
      vragen. Zodra hij via de teamkiezer op een editor klikt, valt hij terug
      op het gewone bord van die editor. */
+  if ((merkProfiel() || {}).eigenBord) return renderWerkTeamTodo(el);
   if (bekijktZichzelf && isStaff() && !eodMaaktVideos((ME || {}).id)) {
     return renderWerkCommand(el, vandaag);
   }
