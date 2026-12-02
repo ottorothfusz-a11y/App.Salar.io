@@ -8265,6 +8265,11 @@ html, body { overscroll-behavior-y: none; }
       <div id="scriptsBody"></div>
     </section>
 
+    <!-- ================================================== TELEPROMPTER (v193) -->
+    <section class="screen" data-screen="teleprompter" hidden>
+      <div id="teleprompterBody"></div>
+    </section>
+
     <!-- ================================================== COLLECTIONS -->
     <section class="screen" data-screen="collecties" hidden>
       <div class="page-head">
@@ -8932,6 +8937,7 @@ const NAV = [
     ['link',   'LinkedIn', { screen: 'linkedin' }],
     ['message', 'WhatsApp', { screen: 'whatsapp' }],
     ['pen',    'Scripts', { screen: 'scripts' }],
+    ['playcircle', 'Teleprompter', { screen: 'teleprompter' }],   // v193
     ['film',   'Storyboards', { screen: 'storyboards' }],
     ['boards', 'Collections', { screen: 'collecties' }],
     ['heart',  'Stories', { screen: 'stories' }],
@@ -9117,7 +9123,7 @@ function renderNav() {
     </div>`;
   }).join('') + `
     <div class="sidebar-foot">
-      <span class="ver-pill" title="Which build is live, check this after replacing index.html"><span class="ver-dot"></span><span class="ver-text">v192</span></span>
+      <span class="ver-pill" title="Which build is live, check this after replacing index.html"><span class="ver-dot"></span><span class="ver-text">v193</span></span>
       <button class="icon-btn" id="menuKiesBtn" title="Choose which screens you see">${svgIcon('settings')}</button>
       <button class="icon-btn" id="collapseBtn" title="Collapse menu">${svgIcon('chevron-left')}</button>
     </div>`;
@@ -9207,6 +9213,7 @@ function go(screen, clientId) {
   if (screen === 'linkedin') renderLinkedin();
   if (screen === 'whatsapp') renderWhatsapp();
   if (screen === 'scripts') renderScripts();
+  if (screen === 'teleprompter' && typeof renderTeleprompter === 'function') renderTeleprompter();
   if (screen === 'storyboards' && typeof renderStoryboards === 'function') renderStoryboards();
   if (screen === 'quickadd') renderQuickAdd();
   if (screen === 'invoice') renderInvoice();
@@ -49322,7 +49329,7 @@ async function start() {
      ergens een video controleert */
   setTimeout(() => {
     DATA.qcStandaard().then(r => { if (typeof QC_STANDAARD !== 'undefined') QC_STANDAARD = r || {}; }).catch(() => {});
-    DATA.bureauTekstLaad().catch(() => {});
+    DATA.bureauTekstLaad().then(() => { if (typeof window.tpHerlaad === 'function') window.tpHerlaad(); }).catch(() => {});
     /* wat jij hebt weggeklikt en welke schermen je verbergt (migratie-99) */
     DATA.voorkeuren().then(v => {
       if (!v) return;
@@ -49365,5 +49372,350 @@ async function paginaToon(slug) {
   document.open(); document.write(html); document.close();
 }
 </script>
+<style id="tpCss">
+/* ===================================================== Teleprompter (v193) */
+.tp-wrap{display:grid;grid-template-columns:260px minmax(0,1fr);gap:16px;align-items:start}
+.tp-lijst{display:flex;flex-direction:column;gap:6px}
+.tp-item{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:10px 12px;border-radius:var(--radius);border:1px solid var(--border-soft,var(--border));background:var(--surface-1);color:var(--text-1);cursor:pointer;font:inherit;min-height:44px}
+.tp-item:hover{border-color:var(--border)}
+.tp-item.active{border-color:var(--text-1);box-shadow:var(--shadow-card,none)}
+.tp-item b{font-size:13.5px;font-weight:600}
+.tp-item span{font-size:12px;color:var(--text-3)}
+.tp-ed{display:flex;flex-direction:column;gap:12px;background:var(--surface-1);border:1px solid var(--border-soft,var(--border));border-radius:var(--radius-lg);padding:16px}
+.tp-rij{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.tp-rij .spacer{flex:1}
+.tp-naam{flex:1;min-width:180px;height:38px;padding:0 12px;border-radius:var(--radius);border:1px solid var(--border);background:var(--surface-2);color:var(--text-1);font:inherit;font-size:15px;font-weight:600}
+.tp-tekst{width:100%;min-height:52vh;resize:vertical;padding:14px 16px;border-radius:var(--radius);border:1px solid var(--border);background:var(--surface-2);color:var(--text-1);font:inherit;font-size:15px;line-height:1.6}
+.tp-naam:focus,.tp-tekst:focus{outline:2px solid var(--accent);outline-offset:1px}
+.tp-meta{font-size:12.5px;color:var(--text-3)}
+.tp-status{font-size:12.5px;color:var(--text-3)}
+.tp-hulp{font-size:12.5px;color:var(--text-3);line-height:1.5;margin:0}
+.tp-hulp code{background:var(--surface-2);padding:1px 5px;border-radius:5px}
+@media(max-width:900px){.tp-wrap{grid-template-columns:minmax(0,1fr)}.tp-lijst{flex-direction:row;overflow-x:auto;padding-bottom:4px}.tp-item{flex:none;min-width:170px}.tp-tekst{min-height:44vh}}
+
+/* het prompterscherm */
+.tp-stage{position:fixed;inset:0;z-index:100000;background:#000;color:#fff;--size:64px;--top:12;--w:90;--fit:1;font-family:Inter,system-ui,-apple-system,sans-serif;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+.tp-bar{position:absolute;inset:0 0 auto 0;display:flex;align-items:center;flex-wrap:wrap;gap:10px;row-gap:8px;padding:12px 16px;font-size:14px;color:rgba(255,255,255,.55);z-index:2;transition:opacity .3s}
+.tp-bar .tp-dot{width:9px;height:9px;border-radius:50%;background:#ff3b30;flex:none}
+.tp-bar .tp-sec{color:#fff;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:30vw}
+.tp-bar .spacer{flex:1}
+.tp-bar button{font:inherit;font-size:14px;background:rgba(255,255,255,.1);color:#fff;border:0;border-radius:8px;padding:8px 12px;min-height:36px;cursor:pointer}
+.tp-bar button:hover{background:rgba(255,255,255,.2)}
+.tp-bar button.tp-mode{background:#ff3b30}
+.tp-bar button:focus-visible{outline:2px solid #7fd1ff;outline-offset:2px}
+.tp-sl{display:flex;align-items:center;gap:8px;font-size:13px;color:rgba(255,255,255,.7);white-space:nowrap}
+.tp-sl input{width:84px;accent-color:#ff3b30;height:28px;cursor:pointer}
+.tp-stage.hide .tp-bar,.tp-stage.hide .tp-help{opacity:0}
+.tp-stage.hide .tp-bar:hover{opacity:1}
+.tp-view{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-start;padding:calc(64px + var(--top)*1vh) max(4vw,16px) 60px;cursor:pointer;overflow:hidden}
+.tp-stage.mirror .tp-view{transform:scaleX(-1)}
+.tp-line{max-width:calc(var(--w)*1vw);margin:0 auto;width:100%;text-align:center;font-weight:600;letter-spacing:-.01em;text-wrap:balance}
+.tp-prev{font-size:calc(var(--size)*.45);color:rgba(255,255,255,.14);line-height:1.3;min-height:1.3em;margin-bottom:.9em;font-weight:500}
+.tp-cur{font-size:calc(var(--size)*var(--fit));line-height:1.22;color:#fff}
+.tp-next{font-size:calc(var(--size)*.45);color:rgba(255,255,255,.28);line-height:1.3;min-height:1.3em;margin-top:1em;font-weight:500}
+.tp-cue{margin:.9em auto 0;max-width:900px;text-align:center;font-size:clamp(14px,calc(var(--size)*.28),22px);color:#7fd1ff;font-weight:500}
+.tp-cue:empty{display:none}
+.tp-tag{display:block;text-align:center;font-size:clamp(13px,calc(var(--size)*.26),20px);color:#ff3b30;font-weight:600;margin-bottom:.8em;min-height:1.4em}
+.tp-cur.anim{animation:tpIn .22s ease-out}
+@keyframes tpIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.tp-cur.anim{animation:none}}
+.tp-prog{position:absolute;left:0;bottom:0;height:3px;background:#ff3b30;transition:width .25s;z-index:2}
+.tp-help{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-size:13px;color:rgba(255,255,255,.4);transition:opacity .3s;padding:0 16px}
+.tp-help kbd{font:inherit;background:rgba(255,255,255,.1);border-radius:4px;padding:1px 6px;color:rgba(255,255,255,.75)}
+@media(max-width:600px){.tp-stage{--size:34px}.tp-bar .tp-klein{display:none}.tp-help{display:none}}
+</style>
+<script>
+/* ===================================================== Teleprompter (v193)
+   Scripts staan in bureau_tekst onder 'teleprompter' (JSON), zodat ze op elk
+   apparaat hetzelfde zijn; localStorage is de reservekopie. Instellingen van
+   het scherm (grootte, hoogte, breedte) zijn per apparaat. */
+(function () {
+  /* de stijl naar <head>, zodat hij blijft staan als de body opnieuw wordt opgebouwd */
+  { const st = document.getElementById('tpCss'); if (st) document.head.appendChild(st); }
+  const TP_SLEUTEL = 'teleprompter';
+  const TP_STANDAARD = [{"id": "d1", "naam": "Script 1 · Transformatie", "tekst": "Hook 1 · bewijs\nIk heb de afgelopen 22 jaar meer dan duizend ondernemers geholpen, en alles wat bij hen het meeste verschil maakte, stop ik in één avond: de Transformatie Mastermind.\nHook 2 · de juiste ondernemer aanspreken\nAls je bedrijf goed draait maar je aan het eind van het jaar minder overhoudt dan je zou verwachten, dan heb ik de Transformatie Mastermind precies voor jou gemaakt.\nHook 3 · tegendraads\nDe meeste ondernemers denken dat ze meer omzet nodig hebben, terwijl ze eigenlijk vooral geld laten liggen, en op de Transformatie Mastermind laten we je zien waar.\nBody\nIk ben begonnen in een azc en heb inmiddels hotels, vastgoed, een shoppingcenter en ontelbare merken opgebouwd. [B-ROLL: het hotel van buiten, de zaal die volloopt] Op de Transformatie Mastermind, in mijn eigen hotel, deel ik samen met twee experts wat daarin het verschil heeft gemaakt.\nRabi Adli doet een fiscale scan, zodat je ziet waar jij op dit moment geld laat liggen. [B-ROLL: Rabi op het podium met cijfers] Otto Rothfusz laat live zien hoe je binnen dertig dagen één taak uit je bedrijf door een AI-medewerker laat doen, zoals offertes of klantvragen, en met welke taak jij het beste kunt beginnen. [B-ROLL: Otto's live demo op het grote scherm] En ik laat zien hoe ik mijn bedrijven zo heb ingericht dat ze ook draaien als ik er niet ben.\nJe stelt je vragen in groepen met tientallen ondernemers, en daarna schuif je aan voor het diner en de afterparty. [B-ROLL: Q&A-groep, diner, proosten]\nAfsluiting\nKlik op de link en plan een gesprek in.", "modus": 0}, {"id": "d2", "naam": "Script 2 · Netwerk", "tekst": "[Setting: achter het bureau, dicht op de camera, persoonlijk.]\nHook 1 · vraag\nWie bel jij als je een beslissing van een ton moet nemen en je iemand nodig hebt die al verder is dan jij?\nHook 2 · de juiste ondernemer aanspreken\nJe bedrijf is de afgelopen jaren flink gegroeid, maar als je eerlijk bent, is je netwerk daar niet in meegegroeid.\nHook 3 · bewijs\nBijna acht op de tien ondernemers met wie ik werk, komen bij mij terug, en dat komt vooral door de mensen die ze via mij leren kennen.\nBody\nHoe verder je komt als ondernemer, hoe kleiner de groep mensen die echt begrijpt waar je mee bezig bent, en mijn netwerk is altijd een van de grootste redenen van mijn succes geweest.\nDaarom breng ik ondernemers samen op de Transformatie Mastermind in één van mijn hotels. [B-ROLL: ondernemers in gesprek, handen schudden] Je krijgt sessies van Rabi Adli, die laat zien waar je fiscaal geld laat liggen, en van Otto Roodvoes, die je helpt om werk door AI te laten doen. [B-ROLL: Rabi en Otto op het podium]\nDaarna zit je in kleine groepen en aan het diner met ondernemers die net zo hard gas willen geven als jij, en vertel je waar je aan werkt en ontdek je wat je voor elkaar kunt betekenen. [B-ROLL: tafelgesprekken, afterparty] Ik wil dat je daar mensen leert kennen die je over een halfjaar nog steeds belt.\nAfsluiting\nKlik op de link en plan een kort gesprek, dan kijken we of het bij je past. Je betaalt nu nog niets, en de plekken zijn beperkt.", "modus": 0}, {"id": "d3", "naam": "Script 3 · Vrijheid", "tekst": "Hook 1\nJe hebt een bedrijf opgebouwd waar je goed van leeft. Maar hoeveel vrijheid heb je er eigenlijk voor teruggekregen?\nHook 2\nJe bedrijf loopt goed, maar zodra jij er niet bent, loopt alles vast. Hoe lang wil je dat nog zo houden?\nHook 3\nJe wilt verder groeien met je bedrijf. Maar waar ga je de tijd vandaan halen als alles nu al via jou loopt?\nBody\nIk heb zelf hotels en bedrijven opgebouwd. Aan de hand daarvan laat ik je zien hoe je een bedrijf zo inricht dat het ook zonder jou draait.\nDaarnaast vertelt Otto Rothfusz je alles over AI en automatiseringen, zodat je volledig up-to-date bent van de laatste ontwikkelingen.\nRabi Adli laat je door middel van zijn fiscale scan exact zien waar je op dit moment geld laat liggen.\nKortom: een avond vol expertise die wordt afgesloten met een formeel diner en afterparty in één van mijn hotels.\nAfsluiting\nKlik op de link, bekijk het programma en koop je tickets. De vorige edities waren allemaal uitverkocht, dus wees er snel bij!\nEr zijn verschillende pakketten. Klik op de link en bekijk welke het beste bij jou past.", "modus": 2}, {"id": "d4", "naam": "Script 4 · AI", "tekst": "Hook 1\nIedereen heeft het over AI. Maar als jij morgen iets in je bedrijf wilt automatiseren, weet je dan waar je moet beginnen?\nHook 2\nHoeveel uur betalen jij en je bedrijf iedere week voor werk dat je misschien allang met AI had kunnen automatiseren?\nHook 3\nJe wilt meer winst overhouden uit je onderneming. Maar hoeveel werk doen jij en je mensen iedere week opnieuw, terwijl dat veel slimmer kan?\nBody\nDaarom heb ik Otto Rothfusz uitgenodigd voor de Transformatie Mastermind in één van mijn hotels.\nHij laat je zien hoe je één taak in je bedrijf door een AI-medewerker laat uitvoeren. Denk aan klantvragen beantwoorden of offertes maken. Je ziet dus waar je tijd kunt besparen, maar voornamelijk ook duur personeel.\nDaarnaast laat Rabi Adli zien hoe je meer winst kunt overhouden, zonder extra omzet te draaien. Tijdens de sessies kun je al je vragen stellen, en tijdens het diner krijg je de mogelijkheid om je netwerk uit te breiden met tientallen topondernemers.\nOnze laatste vijf business events waren volledig uitverkocht. Deze editie pakken we het nog groter aan.\nAfsluiting\nWil jij erbij zijn? Klik op de link voor het programma en de verschillende pakketten. Let op, vol is vol!", "modus": 2}, {"id": "d5", "naam": "Script 5 · Een concreet plan", "tekst": "Hook 1\nJe weet dat er meer uit je bedrijf te halen is. Maar wat moet je als eerste aanpakken?\nHook 2\nJe team kijkt naar jou voor de antwoorden. Maar bij wie leg jij de vragen neer waar je zelf mee zit?\nHook 3\nWanneer heb jij voor het laatst tijd vrijgemaakt om met experts naar je eigen bedrijf te kijken?\nBody\nIk ben Salar Azimi. Samen met Rabi Adli en Otto Rothfusz breng ik ondernemers bij elkaar tijdens de Transformatie Mastermind in één van mijn hotels.\nJe bespreekt in kleinere groepen met de experts hoe je je bedrijf minder afhankelijk maakt van jou, meer winst overhoudt en werk automatiseert. Je gaat naar huis met drie heldere stappen voor jouw bedrijf.\nTijdens het diner praat je door met ondernemers die ook aan hun bedrijf werken en hoor je hoe zij het aanpakken.\nOnze laatste vijf business events waren volledig uitverkocht. We houden het klein, met rond de vijftig ondernemers.\nAfsluiting\nKlik op de link en bekijk of je geschikt bent.", "modus": 2}];
+  const MODI = ['Korte stukjes', 'Hele zinnen', "Hele alinea's"];
+  const ls = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  };
+  let TP = null, TP_BRON = '', tpActief = null, tpBewaarTimer = null, tpStatus = '';
+
+  function tpLaad() {
+    const online = (typeof BUREAU_TEKST !== 'undefined' && BUREAU_TEKST[TP_SLEUTEL]) || '';
+    /* eerder lokaal geladen en nu de online versie binnen? die gaat voor */
+    if (TP && (TP_BRON === 'server' || !online)) return TP;
+    let data = null;
+    try { if (online) { data = JSON.parse(online); TP_BRON = 'server'; } } catch (e) {}
+    if (!data) { try { data = JSON.parse(ls.get('tp_data') || 'null'); TP_BRON = 'lokaal'; } catch (e) {} }
+    if (!data || !Array.isArray(data.scripts) || !data.scripts.length) { data = { scripts: JSON.parse(JSON.stringify(TP_STANDAARD)) }; TP_BRON = 'standaard'; }
+    TP = data;
+    tpActief = ls.get('tp_actief');
+    if (!TP.scripts.some(s => s.id === tpActief)) tpActief = TP.scripts[TP.scripts.length - 1].id;
+    return TP;
+  }
+  const tpScript = () => TP.scripts.find(s => s.id === tpActief) || TP.scripts[0];
+
+  async function tpBewaarNu() {
+    const json = JSON.stringify(TP);
+    ls.set('tp_data', json);
+    if (typeof sb === 'undefined' || !sb) { tpZetStatus('Bewaard op dit apparaat'); return; }
+    try {
+      const { error } = await sb.rpc('bureau_tekst_zet', { p_sleutel: TP_SLEUTEL, p_tekst: json });
+      if (error) throw error;
+      if (typeof BUREAU_TEKST !== 'undefined') BUREAU_TEKST[TP_SLEUTEL] = json;
+      TP_BRON = 'server';
+      tpZetStatus('Opgeslagen · op al je apparaten');
+    } catch (e) { tpZetStatus('Bewaard op dit apparaat (online opslaan lukte niet)'); }
+  }
+  function tpBewaar() {
+    tpZetStatus('Opslaan…');
+    clearTimeout(tpBewaarTimer);
+    tpBewaarTimer = setTimeout(tpBewaarNu, 700);
+  }
+  function tpZetStatus(t) { tpStatus = t; const el = document.getElementById('tpStatus'); if (el) el.textContent = t; }
+
+  /* ---------- tekst → stappen ---------- */
+  function tpParse(txt) {
+    const out = []; let sec = '', pend = [], para = 0;
+    for (const raw of String(txt || '').replace(/\r/g, '').split('\n')) {
+      para++;
+      const line = raw.trim();
+      if (!line) continue;
+      const plain = line.replace(/\[[^\]]*\]/g, '').trim();
+      if (plain && line.length < 80 && !/[.!?…:"”]$/.test(plain) && !/\[/.test(line)) { sec = line; continue; }
+      for (const p of line.split(/(\[[^\]]*\])/)) {
+        if (!p.trim()) continue;
+        if (/^\[/.test(p)) {
+          const note = p.slice(1, -1).trim();
+          if (out.length && out[out.length - 1].sec === sec) out[out.length - 1].cue.push(note); else pend.push(note);
+          continue;
+        }
+        for (let chunk of p.split(/\s\/\s/)) {
+          /* vaste regels: geen datums en geen hotelnaam uitspreken */
+          chunk = chunk.replace(/\s*\bop ((maan|dins|woens|donder|vrij|zater|zon)dag )?\d{1,2} (januari|februari|maart|april|mei|juni|juli|augustus|september|oktober|november|december)\b/gi, '')
+            .replace(/\bin (mijn )?(eigen )?(hotel )?(de )?elderschans\b/gi, 'in één van mijn hotels')
+            .replace(/\b(hotel )?de elderschans\b/gi, 'één van mijn hotels');
+          for (let s of chunk.split(/(?<=[.!?…]["”’)]?)\s+/)) { s = s.trim(); if (s) { out.push({ sec, text: s, cue: [], pre: pend, para }); pend = []; } }
+        }
+      }
+    }
+    return out;
+  }
+  function tpStukjes(text) {
+    const out = [];
+    for (const r of text.split(/(?<=[,:;–—])\s+/)) {
+      const w = r.split(/\s+/).length;
+      const lijst = /^[\p{L}-]+( [\p{L}-]+)? (en|of) /u.test(r);
+      if (out.length && (lijst || w < 4 || out[out.length - 1].split(/\s+/).length < 4)) out[out.length - 1] += ' ' + r; else out.push(r);
+    }
+    return out;
+  }
+  function tpStappen(zinnen, modus) {
+    const items = [];
+    if (modus === 2) {
+      zinnen.forEach((s, si) => {
+        const l = items[items.length - 1];
+        if (l && l.para === s.para && l.sec === s.sec) { l.text += ' ' + s.text; l.cue = l.cue.concat(s.cue); l.sis.push(si); }
+        else items.push({ sec: s.sec, text: s.text, cue: s.cue.slice(), pre: s.pre, si, para: s.para, sis: [si] });
+      });
+      return items;
+    }
+    zinnen.forEach((s, si) => {
+      const ps = modus === 0 ? tpStukjes(s.text) : [s.text];
+      ps.forEach((p, k) => items.push({ sec: s.sec, text: p, cue: k === ps.length - 1 ? s.cue : [], pre: k === 0 ? s.pre : [], si, sis: [si] }));
+    });
+    return items;
+  }
+  const tpWoorden = t => tpParse(t).reduce((n, s) => n + s.text.split(/\s+/).length, 0);
+
+  /* ---------- het scherm in de app ---------- */
+  function renderTeleprompter() {
+    const el = document.getElementById('teleprompterBody');
+    if (!el) return;
+    tpLaad();
+    const s = tpScript();
+    const esc = typeof escapeHtml === 'function' ? escapeHtml : (x => String(x).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'));
+    el.innerHTML = `
+      <div class="page-head">
+        <div><div class="eyebrow">Knowledge</div><h1 class="page-title">Teleprompter</h1></div>
+        <div class="spacer"></div>
+        <button class="btn" id="tpNieuw">${typeof svgIcon === 'function' ? svgIcon('plus', 'ic-14') : ''} Nieuw script</button>
+        <button class="btn btn-primary" id="tpStart">${typeof svgIcon === 'function' ? svgIcon('play', 'ic-14') : ''} Start teleprompter</button>
+      </div>
+      <p class="page-intro">Plak of schrijf je script en druk op Start. Spatie of klik = volgende stuk, pijltje links = terug. Alles wordt vanzelf opgeslagen.</p>
+      <div class="tp-wrap">
+        <div class="tp-lijst" id="tpLijst">${TP.scripts.map(x => {
+          const w = tpWoorden(x.tekst);
+          return `<button class="tp-item ${x.id === s.id ? 'active' : ''}" data-tpid="${esc(x.id)}"><b>${esc(x.naam || 'Naamloos script')}</b><span>${w} woorden · ±${Math.max(1, Math.round(w / 2.5))} sec</span></button>`;
+        }).join('')}</div>
+        <div class="tp-ed">
+          <div class="tp-rij">
+            <input class="tp-naam" id="tpNaam" type="text" aria-label="Naam van het script" placeholder="Naam van het script">
+            <div class="segmented" id="tpModus" role="group" aria-label="Hoeveel tekst per stap">${MODI.map((m, i) => `<button type="button" class="seg ${(s.modus || 0) === i ? 'active' : ''}" data-tpmodus="${i}">${m}</button>`).join('')}</div>
+          </div>
+          <textarea class="tp-tekst" id="tpTekst" spellcheck="true" aria-label="Tekst van het script"></textarea>
+          <div class="tp-rij">
+            <span class="tp-meta" id="tpMeta"></span><span class="spacer"></span>
+            <span class="tp-status" id="tpStatus">${esc(tpStatus)}</span>
+            <button class="btn btn-sm" id="tpDupliceer">Dupliceren</button>
+            <button class="btn btn-sm" id="tpWeg">Verwijderen</button>
+          </div>
+          <p class="tp-hulp">Een korte regel zonder punt (zoals <code>Hook 1</code>, <code>Body</code>, <code>Afsluiting</code>) wordt een kopje en lees je niet voor. Tekst tussen <code>[haken]</code> is een regie-notitie, zoals <code>[B-ROLL: …]</code>. Datums en de hotelnaam worden er automatisch uit gehaald.</p>
+        </div>
+      </div>`;
+    const naam = document.getElementById('tpNaam'), tekst = document.getElementById('tpTekst');
+    naam.value = s.naam || ''; tekst.value = s.tekst || '';
+    const meta = () => {
+      const st = tpStappen(tpParse(tekst.value), s.modus || 0).length, w = tpWoorden(tekst.value);
+      document.getElementById('tpMeta').textContent = `${st} stappen · ${w} woorden · ±${Math.max(1, Math.round(w / 2.5))} sec spreektijd`;
+    };
+    meta();
+    const lijstBij = () => {
+      const b = el.querySelector(`.tp-item[data-tpid="${CSS.escape(s.id)}"]`);
+      if (!b) return; const w = tpWoorden(s.tekst);
+      b.querySelector('b').textContent = s.naam || 'Naamloos script';
+      b.querySelector('span').textContent = `${w} woorden · ±${Math.max(1, Math.round(w / 2.5))} sec`;
+    };
+    naam.oninput = () => { s.naam = naam.value; lijstBij(); tpBewaar(); };
+    tekst.oninput = () => { s.tekst = tekst.value; meta(); lijstBij(); tpBewaar(); };
+    el.querySelectorAll('[data-tpid]').forEach(b => b.onclick = () => { tpActief = b.dataset.tpid; ls.set('tp_actief', tpActief); renderTeleprompter(); });
+    el.querySelectorAll('[data-tpmodus]').forEach(b => b.onclick = () => { s.modus = +b.dataset.tpmodus; tpBewaar(); renderTeleprompter(); });
+    document.getElementById('tpNieuw').onclick = () => {
+      const id = 't' + Date.now().toString(36);
+      TP.scripts.push({ id, naam: 'Script ' + (TP.scripts.length + 1), tekst: 'Hook 1\n\nBody\n\nAfsluiting\n', modus: 2 });
+      tpActief = id; ls.set('tp_actief', id); tpBewaar(); renderTeleprompter();
+      const t = document.getElementById('tpTekst'); if (t) { t.focus(); t.select(); }
+    };
+    document.getElementById('tpDupliceer').onclick = () => {
+      const id = 't' + Date.now().toString(36);
+      TP.scripts.push({ id, naam: (s.naam || 'Script') + ' (kopie)', tekst: s.tekst, modus: s.modus || 0 });
+      tpActief = id; ls.set('tp_actief', id); tpBewaar(); renderTeleprompter();
+    };
+    document.getElementById('tpWeg').onclick = () => {
+      if (TP.scripts.length < 2) { if (typeof toast === 'function') toast('Je hebt minstens één script nodig.'); return; }
+      const weg = s, idx = TP.scripts.indexOf(s);
+      TP.scripts.splice(idx, 1);
+      tpActief = TP.scripts[Math.max(0, idx - 1)].id; ls.set('tp_actief', tpActief); tpBewaar(); renderTeleprompter();
+      if (typeof toast === 'function') toast('“' + (weg.naam || 'Script') + '” verwijderd.');
+    };
+    document.getElementById('tpStart').onclick = () => tpOpen(s);
+  }
+
+  /* ---------- de prompter ---------- */
+  let ST = null;
+  function tpOpen(s) {
+    if (ST) return;
+    const inst = (() => { try { return JSON.parse(ls.get('tp_inst') || '{}'); } catch (e) { return {}; } })();
+    const stage = document.createElement('div');
+    stage.className = 'tp-stage';
+    stage.setAttribute('role', 'dialog'); stage.setAttribute('aria-label', 'Teleprompter');
+    stage.innerHTML = `
+      <div class="tp-bar">
+        <span class="tp-dot" aria-hidden="true"></span><span class="tp-sec" data-r="sec"></span><span data-r="cnt"></span>
+        <span class="spacer"></span>
+        <button class="tp-mode" data-a="modus" title="Korte stukjes / hele zinnen / hele alinea's (K)"></button>
+        <label class="tp-sl" title="Schuif de tekst omhoog, dichter bij de camera">Hoogte<input type="range" data-i="top" min="0" max="60" step="1"></label>
+        <label class="tp-sl" title="Tekstgrootte (+ / −)">Grootte<input type="range" data-i="size" min="24" max="160" step="2"></label>
+        <label class="tp-sl tp-klein" title="Hoe breed de tekst mag lopen">Breedte<input type="range" data-i="w" min="40" max="100" step="1"></label>
+        <button class="tp-klein" data-a="spiegel" title="Spiegelen (M)">Spiegel</button>
+        <button data-a="full" title="Volledig scherm (F)">Volledig scherm</button>
+        <button data-a="sluit" title="Sluiten (Esc)">Sluiten</button>
+      </div>
+      <div class="tp-view" data-r="view">
+        <div class="tp-line tp-prev" data-r="prev"></div>
+        <div class="tp-line"><span class="tp-tag" data-r="tag"></span><div class="tp-cur" data-r="cur"></div><div class="tp-cue" data-r="cue"></div></div>
+        <div class="tp-line tp-next" data-r="next"></div>
+      </div>
+      <div class="tp-prog" data-r="prog"></div>
+      <div class="tp-help"><kbd>spatie</kbd> volgende · <kbd>←</kbd> terug · <kbd>K</kbd> kort / zin / alinea · <kbd>R</kbd> begin van dit stuk · <kbd>+</kbd>/<kbd>−</kbd> grootte · <kbd>F</kbd> volledig scherm · <kbd>M</kbd> spiegel · <kbd>H</kbd> balk verbergen · <kbd>Esc</kbd> sluiten</div>`;
+    document.body.appendChild(stage);
+    const R = k => stage.querySelector(`[data-r="${k}"]`), I = k => stage.querySelector(`[data-i="${k}"]`);
+    ST = { stage, s, zinnen: [], items: [], i: 0, modus: s.modus || 0, inst: Object.assign({ size: Math.round(Math.max(34, Math.min(84, innerWidth / 18))), top: 12, w: 90 }, inst) };
+    const zet = () => {
+      stage.style.setProperty('--size', ST.inst.size + 'px'); stage.style.setProperty('--top', ST.inst.top); stage.style.setProperty('--w', ST.inst.w);
+      I('size').value = ST.inst.size; I('top').value = ST.inst.top; I('w').value = ST.inst.w;
+      ls.set('tp_inst', JSON.stringify(ST.inst)); fit();
+    };
+    const fit = () => {
+      const v = R('view'); let f = 1; stage.style.setProperty('--fit', 1);
+      while (f > .35 && v.scrollHeight > v.clientHeight + 2) { f -= .05; stage.style.setProperty('--fit', f); }
+    };
+    const teken = anim => {
+      const it = ST.items[ST.i];
+      if (!it) { R('cur').textContent = 'Dit script is nog leeg.'; R('cnt').textContent = ''; return; }
+      const pr = ST.items[ST.i - 1], nx = ST.items[ST.i + 1];
+      R('prev').textContent = pr && pr.sec === it.sec && ST.modus !== 2 ? pr.text : '';
+      R('cur').textContent = it.text;
+      R('cue').textContent = [...(it.pre || []).map(x => '● ' + x), ...it.cue.map(x => '▸ ' + x)].join('   ');
+      R('next').textContent = nx ? (nx.sec !== it.sec ? 'Volgende: ' + nx.sec : (ST.modus === 2 ? nx.text.split(' ').slice(0, 7).join(' ') + ' …' : nx.text)) : '— einde —';
+      R('tag').textContent = (!pr || pr.sec !== it.sec) && it.sec ? it.sec : '';
+      R('sec').textContent = it.sec || s.naam || 'Script';
+      R('cnt').textContent = (ST.i + 1) + ' / ' + ST.items.length;
+      R('prog').style.width = ((ST.i + 1) / ST.items.length * 100) + '%';
+      fit();
+      if (anim) { const c = R('cur'); c.classList.remove('anim'); void c.offsetWidth; c.classList.add('anim'); }
+    };
+    const modus = m => {
+      const it = ST.items[ST.i], si = it ? it.si : 0;
+      ST.modus = m; ST.items = tpStappen(ST.zinnen, m);
+      ST.i = Math.max(0, ST.items.findIndex(x => x.sis.includes(si)));
+      stage.querySelector('[data-a="modus"]').textContent = MODI[m];
+      if (s.modus !== m) { s.modus = m; tpBewaar(); }
+      teken(true);
+    };
+    const ga = d => { const n = Math.max(0, Math.min(ST.items.length - 1, ST.i + d)); if (n !== ST.i) { ST.i = n; teken(true); } };
+    const begin = () => { const sec = (ST.items[ST.i] || {}).sec; while (ST.i > 0 && ST.items[ST.i - 1].sec === sec) ST.i--; teken(true); };
+    const grootte = d => { ST.inst.size = Math.max(24, Math.min(160, ST.inst.size + d)); zet(); };
+    const full = () => { try { if (document.fullscreenElement) document.exitFullscreen(); else (stage.requestFullscreen || stage.webkitRequestFullscreen).call(stage).catch(() => {}); } catch (e) {} };
+    ST.sluit = () => {
+      document.removeEventListener('keydown', ST.toets, true); removeEventListener('resize', fit);
+      try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {}
+      stage.remove(); ST = null; document.body.style.overflow = '';
+      if (typeof renderTeleprompter === 'function') renderTeleprompter();
+    };
+    ST.toets = e => {
+      if (e.target && e.target.matches && e.target.matches('input[type=range]') && /Arrow/.test(e.key)) return;
+      const k = e.key; let ok = true;
+      if (k === ' ' || k === 'ArrowRight' || k === 'ArrowDown' || k === 'PageDown' || k === 'Enter') ga(1);
+      else if (k === 'ArrowLeft' || k === 'ArrowUp' || k === 'PageUp' || k === 'Backspace') ga(-1);
+      else if (k === 'Home') { ST.i = 0; teken(true); }
+      else if (k === 'r' || k === 'R') begin();
+      else if (k === 'k' || k === 'K') modus((ST.modus + 1) % 3);
+      else if (k === '+' || k === '=') grootte(6);
+      else if (k === '-' || k === '_') grootte(-6);
+      else if (k === 'f' || k === 'F') full();
+      else if (k === 'm' || k === 'M') stage.classList.toggle('mirror');
+      else if (k === 'h' || k === 'H') stage.classList.toggle('hide');
+      else if (k === 'Escape') { if (!document.fullscreenElement) ST.sluit(); }
+      else ok = false;
+      if (ok) { e.preventDefault(); e.stopPropagation(); }
+    };
+    document.addEventListener('keydown', ST.toets, true);
+    addEventListener('resize', fit);
+    document.body.style.overflow = 'hidden';
+    R('view').addEventListener('click', e => { ga(e.clientX < innerWidth * 0.25 ? -1 : 1); });
+    R('view').addEventListener('contextmenu', e => { e.preventDefault(); ga(-1); });
+    stage.querySelector('[data-a="modus"]').onclick = e => { modus((ST.modus + 1) % 3); e.currentTarget.blur(); };
+    stage.querySelector('[data-a="spiegel"]').onclick = e => { stage.classList.toggle('mirror'); e.currentTarget.blur(); };
+    stage.querySelector('[data-a="full"]').onclick = e => { full(); e.currentTarget.blur(); };
+    stage.querySelector('[data-a="sluit"]').onclick = () => ST.sluit();
+    ['size', 'top', 'w'].forEach(k => {
+      I(k).oninput = () => { ST.inst[k] = +I(k).value; zet(); };
+      I(k).onchange = () => I(k).blur();
+    });
+    ST.zinnen = tpParse(s.tekst);
+    zet(); modus(ST.modus);
+    stage.querySelector('[data-a="sluit"]').focus({ preventScroll: true });
+    stage.querySelector('[data-a="sluit"]').blur();
+  }
+
+  window.renderTeleprompter = renderTeleprompter;
+  window.tpOpenScript = tpOpen;
+  /* online versie binnen? dan het scherm verversen als het open staat */
+  window.tpHerlaad = () => { TP = null; TP_BRON = ''; const sc = document.querySelector('.screen[data-screen="teleprompter"]'); if (sc && !sc.hidden && !ST) renderTeleprompter(); };
+})();
+</script>
+
 </body>
 </html>
