@@ -9008,7 +9008,18 @@ const kijkerNav = () => [
     ['boards',  'Collections', { screen: 'collecties' }],
     ['heart',   'Stories',     { screen: 'stories' }] ] },
 ];
-const navVoorRol = () => isEditor() ? editorNav() : isKijker() ? kijkerNav() : NAV;
+/* v194: een editor in een merk (Salar OS) krijgt een eigen, kort menu */
+const merkEditorNav = () => [
+  { title: 'Work', items: [
+    ['chart',  'Overview', { screen: 'overzicht' }],
+    ['kanban', 'Content',  { screen: 'content' }],
+    ['todo',   'To-do',    { screen: 'mijnwerk' }] ] },
+  { title: 'Knowledge', items: [
+    ['playcircle', 'Teleprompter', { screen: 'teleprompter' }] ] },
+  { title: 'Team', items: [
+    ['users',  'Team',     { screen: 'teamview' }] ] },
+];
+const navVoorRol = () => (isEditor() && typeof merkProfiel === 'function' && merkProfiel() && !echtEigenaar()) ? merkEditorNav() : isEditor() ? editorNav() : isKijker() ? kijkerNav() : NAV;
 
 /* ---- rollen-rechten (migratie-55): wat een rol mag zien/doen ---- */
 function rolRechten(rol) {
@@ -9054,9 +9065,9 @@ const navItemWeg = r => !!(r && ((merkProfiel() || {}).navWeg || []).some(w => w
 
 function magScherm(screen) {
   if ((MENU_VERBORGEN || []).includes(screen)) return false;   // jouw eigen keuze
-  if (screen === 'overzicht') return !!merkProfiel() && typeof isStaff === 'function' && isStaff();
-  /* v192: een editor in Salar OS ziet alleen het contentbord en zijn eigen werk */
-  if (merkProfiel() && !echtEigenaar() && typeof effRol === 'function' && effRol() === 'editor') return ['content', 'mijnwerk'].includes(screen);
+  if (screen === 'overzicht') return !!merkProfiel() && ((typeof isStaff === 'function' && isStaff()) || (typeof effRol === 'function' && effRol() === 'editor'));
+  /* v194: een editor in Salar OS ziet het contentbord, Overview, zijn to-do's, de teleprompter en het team */
+  if (merkProfiel() && !echtEigenaar() && typeof effRol === 'function' && effRol() === 'editor') return ['content', 'mijnwerk', 'overzicht', 'teleprompter', 'teamview', 'client'].includes(screen);
   if (screen === 'security' && !(typeof isStaff === 'function' && isStaff())) return false;   // Editor Resources-beheer: alleen staf
   if (echtEigenaar()) return true;
   if (GELD_SCHERMEN.includes(screen) && !magGeld()) return false;
@@ -9123,7 +9134,7 @@ function renderNav() {
     </div>`;
   }).join('') + `
     <div class="sidebar-foot">
-      <span class="ver-pill" title="Which build is live, check this after replacing index.html"><span class="ver-dot"></span><span class="ver-text">v193</span></span>
+      <span class="ver-pill" title="Which build is live, check this after replacing index.html"><span class="ver-dot"></span><span class="ver-text">v194</span></span>
       <button class="icon-btn" id="menuKiesBtn" title="Choose which screens you see">${svgIcon('settings')}</button>
       <button class="icon-btn" id="collapseBtn" title="Collapse menu">${svgIcon('chevron-left')}</button>
     </div>`;
@@ -22463,6 +22474,8 @@ function ovTeken(el) {
     </div>
     <div class="ov-tip" id="ovTip" hidden></div>`;
   hydrateIcons(el);
+  /* v194: een editor ziet in Overview de content en de to-do's, geen verkoopcijfers */
+  if (typeof effRol === 'function' && effRol() === 'editor' && !echtEigenaar()) el.querySelectorAll('.ov-kpis, .ov-meta-pill, .ov-grid > .card').forEach(k => { const t = ((k.querySelector('.card-title') || {}).textContent || '').trim(); if (!/^(Content|Open to-dos|Your edits)$/.test(t)) k.remove(); });
   el.querySelectorAll('[data-ovp]').forEach(b => b.onclick = () => { OV.periode = b.dataset.ovp; ovTeken(el); });
   document.getElementById('ovVers').onclick = () => { CRM.geladen = 0; renderOverzicht(); };
   el.querySelectorAll('[data-ovlead]').forEach(b => b.onclick = () => crmLeadDetail(b.dataset.ovlead));
