@@ -9134,7 +9134,7 @@ function renderNav() {
     </div>`;
   }).join('') + `
     <div class="sidebar-foot">
-      <span class="ver-pill" title="Which build is live, check this after replacing index.html"><span class="ver-dot"></span><span class="ver-text">v194</span></span>
+      <span class="ver-pill" title="Which build is live, check this after replacing index.html"><span class="ver-dot"></span><span class="ver-text">v195</span></span>
       <button class="icon-btn" id="menuKiesBtn" title="Choose which screens you see">${svgIcon('settings')}</button>
       <button class="icon-btn" id="collapseBtn" title="Collapse menu">${svgIcon('chevron-left')}</button>
     </div>`;
@@ -22103,8 +22103,9 @@ async function renderCrm() {
   if (CRM.ok === false) { el.innerHTML = emptyState('CRM is not set up yet', /crm_leads|schema cache|does not exist/i.test(CRM.fout || '') ? 'Run migratie-157.sql and 158 in Supabase, then reload.' : (CRM.fout || ''), 'shield'); return; }
   if (!CRM_TABS2.some(t => t[0] === CRM.tab)) CRM.tab = 'vandaag';
   const open = crmOpenCalls().length;
-  el.innerHTML = `<nav class="subtabs">${CRM_TABS2.map(([k, n]) => `<button class="subtab ${CRM.tab === k ? 'active' : ''}" data-crmtab="${k}">${n}${k === 'calls' && open ? ` <span class="count-pill">${open}</span>` : ''}</button>`).join('')}</nav><div id="crmTab"></div>`;
+  el.innerHTML = `<nav class="subtabs">${CRM_TABS2.map(([k, n]) => `<button class="subtab ${CRM.tab === k ? 'active' : ''}" data-crmtab="${k}">${n}${k === 'calls' && open ? ` <span class="count-pill">${open}</span>` : ''}</button>`).join('')}<button class="btn btn-primary btn-sm" id="crmUpdateKnop" style="margin-left:auto;align-self:center;flex-shrink:0" title="Stuur een CRM-update als taak naar Otto">${svgIcon('send', 'ic-14')} CRM-update</button></nav><div id="crmTab"></div>`;
   el.querySelectorAll('[data-crmtab]').forEach(b => b.onclick = () => { CRM.tab = b.dataset.crmtab; renderCrm(); });
+  const updKnop = document.getElementById('crmUpdateKnop'); if (updKnop) updKnop.onclick = () => crmUpdateModal();
   const nieuw = document.getElementById('crmNieuwLead'); if (nieuw) nieuw.onclick = () => crmLeadModal(null);
   crmTekenTab();
   if (CRM.naLaden) { const f = CRM.naLaden; CRM.naLaden = null; setTimeout(f, 30); }
@@ -22113,6 +22114,34 @@ function crmTekenTab() {
   const el = document.getElementById('crmTab'); if (!el) return;
   ({ vandaag: crmTabVandaag, leads: crmTabBord, calls: crmTabCalls2, inzichten: crmTabInzichten, setup: crmTabSetup }[CRM.tab] || crmTabVandaag)(el);
   hydrateIcons(el);
+}
+/* v195: CRM-update-knop. Alexander (of wie dan ook in de CRM) schrijft een
+   update; die komt als taak bij Otto binnen (taken.toegewezen_aan). */
+const CRM_UPDATE_NAAR = 'd6bd4b19-f1c3-4669-aed9-13f4d517ae7e';   // people.id van ottorothfusz
+function crmUpdateModal() {
+  const vandaag = new Date().toISOString().slice(0, 10);
+  openModal('CRM-update', `
+    <p class="modal-tekst">Schrijf je update. Hij komt als taak bij Otto binnen, in zijn to-do's.</p>
+    <div class="field"><label>Update</label>
+      <textarea id="crmUpdTekst" rows="6" placeholder="Bijv. 3 leads gebeld, 1 call geboekt voor donderdag, Jan wil een offerte…"></textarea></div>
+    <div class="field"><label>Deadline <span class="eod-opt">optional</span></label>
+      <input type="date" id="crmUpdDatum" value="${vandaag}"></div>
+  `, async () => {
+    const tekst = (val('crmUpdTekst') || '').trim();
+    if (!tekst) { toast('Schrijf eerst je update'); return false; }
+    const eerste = tekst.split('\n').map(r => r.trim()).find(Boolean) || tekst;
+    const titel = 'CRM-update' + (ME && ME.naam ? ' van ' + ME.naam : '') + ': ' + (eerste.length > 80 ? eerste.slice(0, 77) + '…' : eerste);
+    try {
+      const { data, error } = await sb.from('taken').insert({
+        lijst_id: null, eigenaar: (ME || {}).id || null, toegewezen_aan: CRM_UPDATE_NAAR,
+        titel, notitie: tekst, deadline: val('crmUpdDatum') || null, volgorde: 0,
+      }).select().single();
+      if (error) { toast('Versturen lukte niet: ' + error.message); return false; }
+      try { if (data && Array.isArray(TAKEN)) TAKEN.push(window.__taakMap(data)); } catch (_e) {}
+      toast('CRM-update verstuurd naar Otto');
+      return true;
+    } catch (e) { toast('Versturen lukte niet: ' + (e.message || e)); return false; }
+  }, 'Verstuur naar Otto');
 }
 function crmWire(root) {
   root.querySelectorAll('[data-leadopen]').forEach(x => x.onclick = e => { if (e.target.closest('button,select,a,input')) return; crmLeadDetail(x.dataset.leadopen); });
