@@ -9134,7 +9134,7 @@ function renderNav() {
     </div>`;
   }).join('') + `
     <div class="sidebar-foot">
-      <span class="ver-pill" title="Which build is live, check this after replacing index.html"><span class="ver-dot"></span><span class="ver-text">v195</span></span>
+      <span class="ver-pill" title="Which build is live, check this after replacing index.html"><span class="ver-dot"></span><span class="ver-text">v196</span></span>
       <button class="icon-btn" id="menuKiesBtn" title="Choose which screens you see">${svgIcon('settings')}</button>
       <button class="icon-btn" id="collapseBtn" title="Collapse menu">${svgIcon('chevron-left')}</button>
     </div>`;
@@ -22103,9 +22103,8 @@ async function renderCrm() {
   if (CRM.ok === false) { el.innerHTML = emptyState('CRM is not set up yet', /crm_leads|schema cache|does not exist/i.test(CRM.fout || '') ? 'Run migratie-157.sql and 158 in Supabase, then reload.' : (CRM.fout || ''), 'shield'); return; }
   if (!CRM_TABS2.some(t => t[0] === CRM.tab)) CRM.tab = 'vandaag';
   const open = crmOpenCalls().length;
-  el.innerHTML = `<nav class="subtabs">${CRM_TABS2.map(([k, n]) => `<button class="subtab ${CRM.tab === k ? 'active' : ''}" data-crmtab="${k}">${n}${k === 'calls' && open ? ` <span class="count-pill">${open}</span>` : ''}</button>`).join('')}<button class="btn btn-primary btn-sm" id="crmUpdateKnop" style="margin-left:auto;align-self:center;flex-shrink:0" title="Stuur een CRM-update als taak naar Otto">${svgIcon('send', 'ic-14')} CRM-update</button></nav><div id="crmTab"></div>`;
+  el.innerHTML = `<nav class="subtabs">${CRM_TABS2.map(([k, n]) => `<button class="subtab ${CRM.tab === k ? 'active' : ''}" data-crmtab="${k}">${n}${k === 'calls' && open ? ` <span class="count-pill">${open}</span>` : ''}</button>`).join('')}</nav><div id="crmTab"></div>`;
   el.querySelectorAll('[data-crmtab]').forEach(b => b.onclick = () => { CRM.tab = b.dataset.crmtab; renderCrm(); });
-  const updKnop = document.getElementById('crmUpdateKnop'); if (updKnop) updKnop.onclick = () => crmUpdateModal();
   const nieuw = document.getElementById('crmNieuwLead'); if (nieuw) nieuw.onclick = () => crmLeadModal(null);
   crmTekenTab();
   if (CRM.naLaden) { const f = CRM.naLaden; CRM.naLaden = null; setTimeout(f, 30); }
@@ -22115,7 +22114,7 @@ function crmTekenTab() {
   ({ vandaag: crmTabVandaag, leads: crmTabBord, calls: crmTabCalls2, inzichten: crmTabInzichten, setup: crmTabSetup }[CRM.tab] || crmTabVandaag)(el);
   hydrateIcons(el);
 }
-/* v195: CRM-update-knop. Alexander (of wie dan ook in de CRM) schrijft een
+/* v196: CRM-update-knop (staat bij de to-do's). Alexander (of wie dan ook in de CRM) schrijft een
    update; die komt als taak bij Otto binnen (taken.toegewezen_aan). */
 const CRM_UPDATE_NAAR = 'd6bd4b19-f1c3-4669-aed9-13f4d517ae7e';   // people.id van ottorothfusz
 function crmUpdateModal() {
@@ -22138,6 +22137,10 @@ function crmUpdateModal() {
       }).select().single();
       if (error) { toast('Versturen lukte niet: ' + error.message); return false; }
       try { if (data && Array.isArray(TAKEN)) TAKEN.push(window.__taakMap(data)); } catch (_e) {}
+      setTimeout(() => {
+        try { if (document.getElementById('tdBord') && typeof tdTeken === 'function') tdTeken(); } catch (_e) {}
+        try { if (document.getElementById('taakInhoud') && typeof taakTeken === 'function') taakTeken(); } catch (_e) {}
+      }, 50);
       toast('CRM-update verstuurd naar Otto');
       return true;
     } catch (e) { toast('Versturen lukte niet: ' + (e.message || e)); return false; }
@@ -22900,6 +22903,7 @@ async function renderWerkTeamBord(el) {
     <div class="toolbar">
       <button class="btn btn-primary" id="tdNieuweSectie"><i data-ic="plus"></i> New section</button>
       <button class="btn" id="tdPlak" title="Paste a list from ChatGPT or Notion"><i data-ic="copy"></i> <span class="desk-only">Paste list</span></button>
+      <button class="btn" id="tdCrmUpdate" title="Stuur een CRM-update als taak naar Otto"><i data-ic="send"></i> CRM-update</button>
       <div class="spacer"></div>
       <div class="segmented"><button class="seg ${tdFilter === 'alle' ? 'active' : ''}" data-tdf="alle">Everyone</button><button class="seg ${tdFilter === 'mij' ? 'active' : ''}" data-tdf="mij">Mine</button></div>
     </div>
@@ -22911,6 +22915,7 @@ async function renderWerkTeamBord(el) {
   el.querySelectorAll('[data-tdf]').forEach(b => b.onclick = () => { tdFilter = b.dataset.tdf; renderWerkTeamBord(el); });
   document.getElementById('tdNieuweSectie').onclick = () => tdSectieModal(null);
   document.getElementById('tdPlak').onclick = () => taakPlakModal();
+  document.getElementById('tdCrmUpdate').onclick = () => crmUpdateModal();
   tdTeken();
 }
 function tdTeken() {
@@ -39283,6 +39288,7 @@ function taakSectie() {
       <div class="taak-kop-acties">
         <select class="mini-select" id="taakLijstKies"></select>
         <button class="btn btn-sm" id="taakPlak" title="Paste a list from ChatGPT or Notion">${svgIcon('copy', 'ic-12')} Paste list</button>
+        <button class="btn btn-sm" id="taakCrmUpdate" title="Stuur een CRM-update als taak naar Otto">${svgIcon('send', 'ic-12')} CRM-update</button>
       </div>
     </div>
     <div id="taakInhoud"></div>
@@ -39465,6 +39471,8 @@ async function taakStart() {
   };
   const plak = document.getElementById('taakPlak');
   if (plak) plak.onclick = taakPlakModal;
+  const crmUpd = document.getElementById('taakCrmUpdate');
+  if (crmUpd) crmUpd.onclick = () => crmUpdateModal();
 }
 /* ==========================================================================
    VOORSTELLEN, Sales → Proposals (migratie-95 + edge function "voorstel").
