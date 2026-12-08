@@ -22119,7 +22119,7 @@ function crmTekenTab() {
    update; die komt als taak bij Otto binnen (taken.toegewezen_aan). */
 const CRM_UPDATE_NAAR = 'd6bd4b19-f1c3-4669-aed9-13f4d517ae7e';   // people.id van ottorothfusz
 function crmUpdateModal() {
-  const vandaag = new Date().toISOString().slice(0, 10);
+  const nu = new Date(); const vandaag = `${nu.getFullYear()}-${String(nu.getMonth() + 1).padStart(2, '0')}-${String(nu.getDate()).padStart(2, '0')}`;
   openModal('CRM-update', `
     <p class="modal-tekst">Schrijf je update. Hij komt als taak bij Otto binnen, in zijn to-do's.</p>
     <div class="field"><label>Update</label>
