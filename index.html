@@ -9134,7 +9134,7 @@ function renderNav() {
     </div>`;
   }).join('') + `
     <div class="sidebar-foot">
-      <span class="ver-pill" title="Which build is live, check this after replacing index.html"><span class="ver-dot"></span><span class="ver-text">v196</span></span>
+      <span class="ver-pill" title="Which build is live, check this after replacing index.html"><span class="ver-dot"></span><span class="ver-text">v197</span></span>
       <button class="icon-btn" id="menuKiesBtn" title="Choose which screens you see">${svgIcon('settings')}</button>
       <button class="icon-btn" id="collapseBtn" title="Collapse menu">${svgIcon('chevron-left')}</button>
     </div>`;
@@ -22131,8 +22131,11 @@ function crmUpdateModal() {
     const eerste = tekst.split('\n').map(r => r.trim()).find(Boolean) || tekst;
     const titel = 'CRM-update' + (ME && ME.naam ? ' van ' + ME.naam : '') + ': ' + (eerste.length > 80 ? eerste.slice(0, 77) + '…' : eerste);
     try {
+      try { await taakLaad(); } catch (_e) {}
+      const ottoLijsten = (TAAK_LIJSTEN || []).filter(l => l.eigenaar === CRM_UPDATE_NAAR);
+      const doel = ottoLijsten.find(l => /voor otto/i.test(l.naam || '')) || ottoLijsten.find(l => /crm/i.test(l.naam || '')) || ottoLijsten[0] || null;
       const { data, error } = await sb.from('taken').insert({
-        lijst_id: null, eigenaar: (ME || {}).id || null, toegewezen_aan: CRM_UPDATE_NAAR,
+        lijst_id: doel ? doel.id : null, eigenaar: (ME || {}).id || null, toegewezen_aan: CRM_UPDATE_NAAR,
         titel, notitie: tekst, deadline: val('crmUpdDatum') || null, volgorde: 0,
       }).select().single();
       if (error) { toast('Versturen lukte niet: ' + error.message); return false; }
@@ -39387,6 +39390,9 @@ function taakWire() {
 function taakMenu(id) {
   const t = TAKEN.find(x => x.id === id); if (!t) return;
   const team = Object.entries(DB.personByName || {}).filter(([, pid]) => pid !== t.toegewezenAan && persoonZichtbaar(pid) && (PEOPLE_ROL[pid] || '') !== 'klant');
+  /* v197: Otto staat er altijd tussen, zodat iedereen hem iets kan geven */
+  if (CRM_UPDATE_NAAR !== t.toegewezenAan && CRM_UPDATE_NAAR !== taakMijn() && !team.some(([, pid]) => pid === CRM_UPDATE_NAAR))
+    team.unshift([(DB.nameById || {})[CRM_UPDATE_NAAR] || 'Otto', CRM_UPDATE_NAAR]);
   openModal('Task', `
     <div class="field"><label>Task</label><input id="tkTitel" value="${escapeHtml(t.titel)}"></div>
     <div class="field-row">
@@ -48944,9 +48950,12 @@ const DATA = {
   },
   async taakNieuw(lijstId, titel) {
     const volg = ((TAKEN || []).filter(t => t.lijstId === lijstId).length) + 1;
+    /* v197: zet je een taak in de sectie van iemand anders, dan staat hij meteen op diens naam */
+    const lijst = (TAAK_LIJSTEN || []).find(l => l.id === lijstId);
+    const naar = lijst && lijst.eigenaar && lijst.eigenaar !== (ME || {}).id ? lijst.eigenaar : null;
     const { data, error } = await sb.from('taken').insert({
       lijst_id: lijstId && !String(lijstId).startsWith('__') ? lijstId : null,
-      eigenaar: (ME || {}).id, titel, volgorde: volg,
+      eigenaar: (ME || {}).id, titel, volgorde: volg, toegewezen_aan: naar,
     }).select().single();
     if (error) return warn(error, 'adding task'), null;
     return window.__taakMap(data);
