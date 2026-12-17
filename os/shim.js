@@ -143,8 +143,11 @@
     }
     const after = (col, id) => { touch(col, id); };
 
+    // De wachtwoordkluis wordt niet meer gebruikt (inloggen gaat met een mailcode): nooit wachtwoorden opslaan.
+    const KLUIS = c => c === 'pwvault' || c.startsWith('pwvault/');
     function docRef(path) {
       const { col, id } = splitPath(path);
+      if (KLUIS(col)) return { id, path: col + '/' + id, get: async () => docSnap(id, null), set: async () => {}, update: async () => {}, delete: async () => {}, onSnapshot(fn) { setTimeout(() => fn(docSnap(id, null))); return () => {}; }, collection: sub => colRef(col + '/' + id + '/' + sub) };
       return {
         id, path: col + '/' + id,
         async get() { return docSnap(id, await B.read(col, id)); },
@@ -161,6 +164,7 @@
     }
     function colRef(path) {
       const col = String(path).split('/').filter(Boolean).join('/');
+      if (KLUIS(col)) return { id: col.split('/').pop(), path: col, doc: id => docRef(col + '/' + (id || newId())), add: async () => docRef(col + '/' + newId()), get: async () => querySnap([]), onSnapshot(fn) { setTimeout(() => fn(querySnap([]))); return () => {}; } };
       return {
         id: col.split('/').pop(), path: col,
         doc(id) { return docRef(col + '/' + (id || newId())); },
@@ -176,10 +180,11 @@
   function makeUser(B) {
     const l = () => B.lid() || {};
     return {
-      id: async () => B.uid(),
+      // het eigen id is het oude Claude-id (u_...) als die er is: zo blijven alle bestaande documenten van jou
+      id: async () => l().id || B.uid(),
       isOwner: async () => l().rol === 'eigenaar',
       canEdit: async () => l().rol === 'eigenaar' || l().rol === 'editor',
-      me: async () => ({ id: B.uid(), name: l().naam || '', email: B.email() || '' }),
+      me: async () => ({ id: l().id || B.uid(), name: l().naam || '', email: B.email() || '' }),
     };
   }
   const downloads = {

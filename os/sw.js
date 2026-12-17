@@ -18,17 +18,34 @@ async function token() {
   await new Promise(r => { wachters.push(r); setTimeout(r, 2500); });
   return TOKEN;
 }
+// Het OS verwijst relatief naar img/…, logo.png en databestanden. Vanaf /os komen die op de root uit;
+// afbeeldingen staan in /os/, databestanden (Drive-overzicht, leads) alleen in de privé opslag.
+const PRIVE = { '/drive-index.json': 'drive-index.json', '/leads-2026.json': 'leads-2026.json' };
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
-  if (u.origin !== self.location.origin || !u.pathname.startsWith('/_blob/')) return;
+  if (u.origin !== self.location.origin) return;
+  if ((u.pathname.startsWith('/img/') || u.pathname === '/logo.png') && e.request.method === 'GET') {
+    e.respondWith(fetch('/os' + u.pathname));
+    return;
+  }
+  if (PRIVE[u.pathname]) { e.respondWith(uitOpslag(PRIVE[u.pathname])); return; }
+  if (!u.pathname.startsWith('/_blob/')) return;
   e.respondWith((async () => {
     const id = decodeURIComponent(u.pathname.slice('/_blob/'.length));
     const tk = await token();
     if (!tk || !URL_SB || !id || id.includes('..')) return new Response('', { status: 404 });
-    const r = await fetch(`${URL_SB}/storage/v1/object/authenticated/${BUCKET}/${encodeURIComponent(id)}`, {
-      headers: { authorization: 'Bearer ' + tk },
-    });
-    if (!r.ok) return new Response('', { status: r.status === 400 ? 404 : r.status });
-    return new Response(r.body, { status: 200, headers: { 'content-type': r.headers.get('content-type') || 'application/octet-stream', 'cache-control': 'private, max-age=300' } });
+    return haal(id, tk);
   })());
 });
+async function haal(id, tk) {
+  const r = await fetch(`${URL_SB}/storage/v1/object/authenticated/${BUCKET}/${encodeURIComponent(id)}`, {
+    headers: { authorization: 'Bearer ' + tk },
+  });
+  if (!r.ok) return new Response('', { status: r.status === 400 ? 404 : r.status });
+  return new Response(r.body, { status: 200, headers: { 'content-type': r.headers.get('content-type') || 'application/octet-stream', 'cache-control': 'private, max-age=300' } });
+}
+async function uitOpslag(naam) {
+  const tk = await token();
+  if (!tk) return new Response('', { status: 404 });
+  return haal(naam, tk);
+}

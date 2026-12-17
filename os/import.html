@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>OS import</title>
+<style>
+  :root { --bg:#0B0B0D; --s1:#131316; --line:#26262C; --t1:#F2F2F4; --t2:#A3A3AC; --gold:#C9A24A; }
+  body { margin:0; background:var(--bg); color:var(--t1); font:14px/1.5 Inter,-apple-system,sans-serif; padding:24px 16px; }
+  .k { max-width:720px; margin:0 auto; background:var(--s1); border:1px solid var(--line); border-radius:14px; padding:22px; }
+  h1 { font-size:20px; margin:0 0 6px; } p { color:var(--t2); margin:4px 0 14px; }
+  label { display:block; font-weight:600; margin:14px 0 6px; font-size:13px; color:var(--t2); }
+  input[type=file] { width:100%; color:var(--t2); }
+  button { margin-top:16px; height:38px; padding:0 16px; border-radius:10px; border:0; background:var(--gold); color:#1B1B1B; font-weight:650; cursor:pointer; }
+  button:disabled { opacity:.5; cursor:default; }
+  pre { background:#0B0B0D; border:1px solid var(--line); border-radius:10px; padding:12px; white-space:pre-wrap; max-height:50vh; overflow:auto; font-size:12.5px; }
+</style>
+</head>
+<body>
+<div class="k">
+  <h1>Database-import van het OS</h1>
+  <p>Alleen voor de eigenaar. Zet de export uit het Claude-artifact over naar de eigen database. Bestaande documenten met hetzelfde pad worden overschreven; de wachtwoordkluis wordt nooit geïmporteerd.</p>
+  <label for="fDocs">Documenten (os-docs.json)</label><input id="fDocs" type="file" accept=".json,application/json">
+  <label for="fLeden">Leden (os-leden.json)</label><input id="fLeden" type="file" accept=".json,application/json">
+  <label for="fTypes">Bestandstypes bijlagen (os-blobtypes.json)</label><input id="fTypes" type="file" accept=".json,application/json">
+  <label for="fBlobs">Bijlagen (bestandsnaam = blob-id)</label><input id="fBlobs" type="file" multiple>
+  <button id="go" disabled>Importeren</button>
+  <pre id="log">Laden…</pre>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
+<script>
+(async () => {
+  const log = t => { const el = document.getElementById('log'); el.textContent += '\n' + t; el.scrollTop = 1e9; };
+  document.getElementById('log').textContent = '';
+  const sb = supabase.createClient('https://rvmvabwxmwgehwsfxbrt.supabase.co', 'sb_publishable_2XVBN_EfweQ2BHokfwVf2w_sShErQGY',
+    { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'os-auth', detectSessionInUrl: false } });
+  const { data: s } = await sb.auth.getSession();
+  if (!s.session) { log('Niet ingelogd. Log eerst in op /os en open deze pagina daarna opnieuw.'); return; }
+  const { data: ik } = await sb.rpc('os_ik');
+  if (!ik || ik.rol !== 'eigenaar') { log('Alleen de eigenaar kan importeren.'); return; }
+  log('Ingelogd als eigenaar (' + (ik.naam || ik.email) + ').');
+  const go = document.getElementById('go'); go.disabled = false;
+  window.__osImport = { klaar: false, fouten: [] };
+
+  go.onclick = async () => {
+    go.disabled = true;
+    const fouten = window.__osImport.fouten;
+    const res = { docs: 0, leden: 0, blobs: 0 };
+    try {
+      const fl = document.getElementById('fLeden').files[0];
+      if (fl) {
+        const leden = JSON.parse(await fl.text());
+        const { data, error } = await sb.rpc('os_leden_import', { p: leden });
+        if (error) { fouten.push('leden: ' + error.message); log('Leden: FOUT ' + error.message); }
+        else { res.leden = data; log('Leden: ' + data + ' verwerkt.'); }
+      }
+      const fd = document.getElementById('fDocs').files[0];
+      if (fd) {
+        const docs = JSON.parse(await fd.text()).filter(d => d && d.col && d.id && !/^pwvault(\/|$)/.test(d.col));
+        log('Documenten: ' + docs.length + ' om te importeren…');
+        for (let i = 0; i < docs.length; i += 400) {
+          const deel = docs.slice(i, i + 400).map(d => ({ col: d.col, id: String(d.id), data: d.data || {} }));
+          const { error } = await sb.from('os_docs').upsert(deel);
+          if (error) { fouten.push('docs ' + i + ': ' + error.message); log('  blok ' + i + ': FOUT ' + error.message); }
+          else { res.docs += deel.length; log('  ' + res.docs + ' / ' + docs.length); }
+        }
+      }
+      const ft = document.getElementById('fTypes').files[0];
+      const types = ft ? JSON.parse(await ft.text()) : {};
+      const fb = [...document.getElementById('fBlobs').files];
+      if (fb.length) {
+        log('Bijlagen: ' + fb.length + ' uploaden…');
+        let n = 0;
+        for (const f of fb) {
+          const { error } = await sb.storage.from('os-assets').upload(f.name, f, { upsert: true, contentType: types[f.name] || f.type || 'application/octet-stream' });
+          if (error) { fouten.push('blob ' + f.name + ': ' + error.message); log('  ' + f.name + ': FOUT ' + error.message); }
+          else res.blobs++;
+          if (++n % 20 === 0) log('  ' + n + ' / ' + fb.length);
+        }
+        log('Bijlagen klaar: ' + res.blobs + ' / ' + fb.length);
+      }
+    } catch (e) { fouten.push(String(e && e.message || e)); log('FOUT: ' + (e && e.message || e)); }
+    window.__osImport = { klaar: true, res, fouten };
+    log('KLAAR ' + JSON.stringify(res) + (fouten.length ? ' · fouten: ' + fouten.length : ' · geen fouten'));
+    go.disabled = false;
+  };
+})();
+</script>
+</body>
+</html>
