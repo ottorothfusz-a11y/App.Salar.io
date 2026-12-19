@@ -218,24 +218,49 @@
     return new Promise(done => {
       const w = document.createElement('div');
       w.id = 'osLogin';
-      w.innerHTML = `<style>#osLogin{position:fixed;inset:0;z-index:99999;background:#0B0B0D;display:grid;place-items:center;font:14px Inter,-apple-system,sans-serif;color:#F2F2F4;padding:16px}
-#osLogin .k{width:100%;max-width:380px;background:#131316;border:1px solid #26262C;border-radius:14px;padding:28px 24px;box-shadow:0 12px 40px rgba(0,0,0,.55)}
-#osLogin h1{margin:0 0 6px;font-size:21px;text-align:center}#osLogin p{margin:0 0 14px;color:#A3A3AC;text-align:center}
-#osLogin label{display:block;font-size:12.5px;color:#A3A3AC;font-weight:600;margin:10px 0 6px}
-#osLogin input{width:100%;box-sizing:border-box;background:#0B0B0D;border:1px solid #26262C;border-radius:10px;padding:11px 12px;color:#F2F2F4;font:inherit;outline:none}
-#osLogin input:focus{border-color:#C9A24A}#osLogin button{width:100%;margin-top:14px;height:38px;border-radius:10px;border:0;background:#C9A24A;color:#1B1B1B;font-weight:650;font:inherit;font-weight:650;cursor:pointer}
-#osLogin .m{min-height:18px;margin-top:12px;font-size:13px;color:#A3A3AC;text-align:center}#osLogin .m.b{color:#d03b3b}</style>
-<div class="k"><h1>Salar Azimi OS</h1><p>Log in met je e-mailadres. Je krijgt een code van 6 cijfers.</p>
-<form id="olM"><label for="olE">E-mailadres</label><input id="olE" type="email" autocomplete="email" required><button>Stuur code</button></form>
-<form id="olC" hidden><label for="olK">Code uit je mail</label><input id="olK" inputmode="numeric" autocomplete="one-time-code" maxlength="8"><button>Inloggen</button></form>
-<div class="m" id="olMsg"></div></div>`;
+      w.innerHTML = `<style>
+#osLogin{--bg:#F5F4F0;--t1:#1D1D1F;--t2:#6E6E73;--t3:#A1A1A6;--glass:rgba(255,255,255,.66);--glass-hair:rgba(40,35,25,.09);--fill:rgba(120,120,128,.10);
+ --spec:inset 0 1px 0 rgba(255,255,255,.9),inset 0 0 0 .5px rgba(255,255,255,.55);--shl:0 2px 6px rgba(20,15,5,.06),0 24px 64px -16px rgba(20,15,5,.22);
+ --btn:#0C0C0E;--btn-t:#fff;--acc:#97721F;--crit:#D70015;
+ --ambient:radial-gradient(1100px 700px at 8% -10%,rgba(235,212,154,.42),transparent 60%),radial-gradient(900px 640px at 100% 0%,rgba(201,162,74,.16),transparent 62%),radial-gradient(1200px 900px at 70% 110%,rgba(170,140,90,.14),transparent 60%);
+ position:fixed;inset:0;z-index:99999;display:grid;place-items:center;padding:20px;background:var(--ambient),var(--bg);
+ font:15px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Helvetica Neue",system-ui,sans-serif;letter-spacing:-.011em;color:var(--t1);-webkit-font-smoothing:antialiased}
+@media (prefers-color-scheme:dark){#osLogin{--bg:#0B0B0D;--t1:#F2F1EE;--t2:#A8A59E;--t3:#6F6D68;--glass:rgba(30,30,33,.58);--glass-hair:rgba(255,255,255,.08);--fill:rgba(118,118,128,.20);
+ --spec:inset 0 1px 0 rgba(255,255,255,.10),inset 0 0 0 .5px rgba(255,255,255,.06);--shl:0 2px 8px rgba(0,0,0,.4),0 30px 80px -16px rgba(0,0,0,.8);
+ --btn:linear-gradient(135deg,#F3E0A6 0%,#D4AE57 45%,#A9812E 100%);--btn-t:#1a1405;--acc:#EBD49A;--crit:#FF6961;
+ --ambient:radial-gradient(1000px 680px at 6% -12%,rgba(201,162,74,.20),transparent 60%),radial-gradient(900px 600px at 100% 4%,rgba(151,114,31,.12),transparent 62%),radial-gradient(1200px 900px at 70% 115%,rgba(120,90,40,.12),transparent 60%)}}
+#osLogin *{box-sizing:border-box}
+#osLogin .k{width:100%;max-width:392px;padding:30px 26px 22px;border-radius:28px;background:var(--glass);-webkit-backdrop-filter:saturate(180%) blur(28px);backdrop-filter:saturate(180%) blur(28px);
+ box-shadow:var(--spec),0 0 0 .5px var(--glass-hair),var(--shl);animation:olIn .5s cubic-bezier(.32,.72,0,1)}
+@keyframes olIn{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
+#osLogin .mono{width:64px;height:64px;margin:0 auto 16px;border-radius:18px;display:grid;place-items:center;overflow:hidden;
+ background:radial-gradient(120% 140% at 0% 0%,#26221a 0%,#121214 45%,#0b0b0d 100%);box-shadow:0 0 0 .5px rgba(235,212,154,.35),inset 0 1px 0 rgba(255,255,255,.08),0 10px 26px -8px rgba(0,0,0,.45)}
+#osLogin .mono img{width:100%;height:100%;object-fit:cover}
+#osLogin h1{all:unset;display:block;text-align:center;font:650 24px/1.2 -apple-system,BlinkMacSystemFont,"SF Pro Display","Inter Tight","Inter",system-ui,sans-serif!important;letter-spacing:-.022em;color:var(--t1)!important;-webkit-text-fill-color:var(--t1)!important;background:none!important}
+#osLogin h1 em{font-style:normal;color:var(--acc)!important;-webkit-text-fill-color:var(--acc)!important}
+#osLogin p.s{margin:6px 0 22px;color:var(--t2);text-align:center;font-size:14px}
+#osLogin label{display:block;font-size:12.5px;color:var(--t2);font-weight:600;margin:0 0 7px 4px}
+#osLogin input{width:100%;height:48px;border-radius:14px;border:0;padding:0 16px;background:var(--fill);color:var(--t1);font:inherit;font-size:16px;outline:none;box-shadow:inset 0 0 0 .5px var(--glass-hair);transition:box-shadow .2s}
+#osLogin input:focus{box-shadow:inset 0 0 0 1.5px var(--acc),0 0 0 4px color-mix(in srgb,var(--acc) 18%,transparent)}
+#osLogin input#olK{text-align:center;letter-spacing:.35em;font-weight:600;font-size:20px}
+#osLogin button{width:100%;height:48px;margin-top:14px;border:0;border-radius:999px;background:var(--btn);color:var(--btn-t);font:inherit;font-weight:600;font-size:15px;cursor:pointer;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 6px 18px -6px rgba(0,0,0,.35);transition:transform .15s cubic-bezier(.34,1.36,.64,1),opacity .15s}
+#osLogin button:active{transform:scale(.98)}#osLogin button:disabled{opacity:.6;cursor:default}
+#osLogin .m{min-height:20px;margin-top:14px;font-size:13px;color:var(--t2);text-align:center}#osLogin .m.b{color:var(--crit)}
+#osLogin .f{margin-top:18px;text-align:center;font-size:12px;color:var(--t3)}</style>
+<div class="k"><div class="mono"><img src="/os/logo.png" alt=""></div><h1>Salar Azimi <em>OS</em></h1><p class="s">Log in met je e-mailadres. Je krijgt een code van 6 cijfers.</p>
+<form id="olM"><label for="olE">E-mailadres</label><input id="olE" type="email" autocomplete="email" placeholder="naam@bedrijf.nl" required><button>Stuur code</button></form>
+<form id="olC" hidden><label for="olK">Code uit je mail</label><input id="olK" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="••••••"><button>Inloggen</button></form>
+<div class="m" id="olMsg"></div><div class="f">app.salarazimi.nl</div></div>`;
       document.body.appendChild(w);
       const msg = (t, b) => { const m = w.querySelector('#olMsg'); m.textContent = t || ''; m.className = 'm' + (b ? ' b' : ''); };
       if (melding) msg(melding, true);
       let mail = '';
       w.querySelector('#olM').onsubmit = async e => {
         e.preventDefault(); mail = w.querySelector('#olE').value.trim().toLowerCase();
+        const bt = e.target.querySelector('button'); bt.disabled = true;
         const { error } = await sb.auth.signInWithOtp({ email: mail, options: { shouldCreateUser: false } });
+        bt.disabled = false;
         if (error) return msg(/not found|not allowed|signups/i.test(error.message) ? 'Dit adres heeft geen toegang. Vraag Alexander of Otto om een uitnodiging.' : error.message, true);
         w.querySelector('#olM').hidden = true; w.querySelector('#olC').hidden = false; w.querySelector('#olK').focus();
         msg('Code verstuurd naar ' + mail + '. Check ook je spam.');
