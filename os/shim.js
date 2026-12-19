@@ -184,7 +184,11 @@
       id: async () => l().id || B.uid(),
       isOwner: async () => l().rol === 'eigenaar',
       canEdit: async () => l().rol === 'eigenaar' || l().rol === 'editor',
-      me: async () => ({ id: l().id || B.uid(), name: l().naam || '', email: B.email() || '' }),
+      me: async () => {
+        const em = B.email() || '';
+        const vb = em.split('@')[0].split(/[._-]/)[0];
+        return { id: l().id || B.uid(), name: l().naam || (vb ? vb[0].toUpperCase() + vb.slice(1) : ''), email: em };
+      },
     };
   }
   const downloads = {
