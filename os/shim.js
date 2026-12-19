@@ -246,14 +246,14 @@
 #osLogin button{width:100%;height:48px;margin-top:14px;border:0;border-radius:999px;background:var(--btn);color:var(--btn-t);font:inherit;font-weight:600;font-size:15px;cursor:pointer;
  box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 6px 18px -6px rgba(0,0,0,.35);transition:transform .15s cubic-bezier(.34,1.36,.64,1),opacity .15s}
 #osLogin button:active{transform:scale(.98)}#osLogin button:disabled{opacity:.6;cursor:default}
-#osLogin .m{min-height:20px;margin-top:14px;font-size:13px;color:var(--t2);text-align:center}#osLogin .m.b{color:var(--crit)}
-#osLogin .f{margin-top:18px;text-align:center;font-size:12px;color:var(--t3)}</style>
+#osLogin .olmsg{all:unset;display:block;min-height:20px;margin-top:14px;font-size:13px;color:var(--t2);text-align:center}#osLogin .olmsg.b{color:var(--crit)}
+#osLogin .olf{all:unset;display:block;margin-top:18px;text-align:center;font-size:12px;color:var(--t3)}</style>
 <div class="k"><div class="mono"><img src="/os/logo.png" alt=""></div><h1>Salar Azimi <em>OS</em></h1><p class="s">Log in met je e-mailadres. Je krijgt een code van 6 cijfers.</p>
 <form id="olM"><label for="olE">E-mailadres</label><input id="olE" type="email" autocomplete="email" placeholder="naam@bedrijf.nl" required><button>Stuur code</button></form>
 <form id="olC" hidden><label for="olK">Code uit je mail</label><input id="olK" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="••••••"><button>Inloggen</button></form>
-<div class="m" id="olMsg"></div><div class="f">app.salarazimi.nl</div></div>`;
+<div class="olmsg" id="olMsg"></div><div class="olf">app.salarazimi.nl</div></div>`;
       document.body.appendChild(w);
-      const msg = (t, b) => { const m = w.querySelector('#olMsg'); m.textContent = t || ''; m.className = 'm' + (b ? ' b' : ''); };
+      const msg = (t, b) => { const m = w.querySelector('#olMsg'); m.textContent = t || ''; m.className = 'olmsg' + (b ? ' b' : ''); };
       if (melding) msg(melding, true);
       let mail = '';
       w.querySelector('#olM').onsubmit = async e => {
