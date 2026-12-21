@@ -8,6 +8,8 @@
      sample    → /api/os-ai (Claude via de server, sleutel staat nooit in de browser)
      mcp       → nog niet gekoppeld (Gmail, Drive, Metricool…): het OS toont dan zelf een melding
    De sleutel hieronder is de publieke "publishable" sleutel; zonder login geeft die nergens toegang toe. */
+window.__OS_SUPA = true;
+
 (function () {
   'use strict';
   const SB_URL = 'https://rvmvabwxmwgehwsfxbrt.supabase.co';
