@@ -319,7 +319,7 @@ window.__OS_SUPA = true;
     const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const k = document.createElement('button');
     k.id = 'osToegang'; k.type = 'button'; k.textContent = 'Toegang';
-    k.style.cssText = 'position:fixed;left:14px;bottom:14px;z-index:9990;height:32px;padding:0 12px;border-radius:10px;border:1px solid #26262C;background:#131316;color:#F2F2F4;font:600 12.5px Inter,-apple-system,sans-serif;cursor:pointer;opacity:.85';
+    k.style.cssText = 'position:fixed;right:18px;bottom:18px;z-index:9990;height:34px;padding:0 14px;border-radius:999px;border:0;background:rgba(255,255,255,.62);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 0 0 .5px rgba(40,35,25,.12),0 8px 24px -10px rgba(20,15,5,.35);color:#1D1D1F;font:600 12.5px -apple-system,BlinkMacSystemFont,Inter,sans-serif;cursor:pointer';
     document.body.appendChild(k);
     k.onclick = async () => {
       const w = document.createElement('div');
