@@ -471,10 +471,11 @@ window.__OS_SUPA = true;
     if (!B.sb) return null;
     const GMAIL = ['send_message', 'create_draft', 'update_draft', 'get_draft'];
     const call = async (server, tool, input) => {
-      if (server !== 'Gmail' || !GMAIL.includes(tool)) throw { code: 'not_granted', message: server + ' is nog niet gekoppeld' };
+      const CAL = ['list_calendars', 'list_events', 'get_event', 'create_event', 'update_event', 'delete_event', 'respond_to_event'];
+      if (!((server === 'Gmail' && GMAIL.includes(tool)) || (server === 'Google Calendar' && CAL.includes(tool)))) throw { code: 'not_granted', message: server + ' is nog niet gekoppeld' };
       try { return await fnCall(B, { action: 'tool', server, tool, input: input || {} }); }
       catch (e) {
-        if (e && ['server_not_connected', 'needs_reauth', 'not_granted'].includes(e.code)) throw { code: 'tool_error', message: (e.message || 'Gmail is nog niet gekoppeld') + (e.code === 'not_granted' ? '' : ' (Alexander koppelt Google via de knop Koppelingen rechtsonder)') };
+        if (e && ['server_not_connected', 'needs_reauth', 'not_granted'].includes(e.code)) throw { code: 'tool_error', message: (e.message || 'Google is nog niet gekoppeld') + (e.code === 'not_granted' ? '' : ' (Alexander koppelt Google via de knop Koppelingen rechtsonder)') };
         throw e;
       }
     };
@@ -513,11 +514,11 @@ window.__OS_SUPA = true;
           <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-size:19px">Koppelingen</h2><button data-dicht style="background:none;border:0;color:#6E6E73;font-size:18px;cursor:pointer">✕</button></div>
           <div style="margin-top:14px;padding:14px;border-radius:16px;background:rgba(31,122,224,.06)">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-              <div><b>Google (Gmail)</b><div style="color:#6E6E73;font-size:13px;margin-top:3px">${fout ? esc(fout) : st && st.connected ? 'Gekoppeld met ' + esc(st.email) + ' · sinds ' + esc(tijd(st.at)) : st && !st.appReady ? 'De Google-app wordt nog ingesteld.' : 'Nog niet gekoppeld. Mails vanuit het OS gaan pas weg na koppelen.'}</div></div>
+              <div><b>Google (Gmail + Agenda)</b><div style="color:#6E6E73;font-size:13px;margin-top:3px">${fout ? esc(fout) : st && st.connected ? 'Gekoppeld met ' + esc(st.email) + ' · sinds ' + esc(tijd(st.at)) : st && !st.appReady ? 'De Google-app wordt nog ingesteld.' : 'Nog niet gekoppeld. Mails vanuit het OS gaan pas weg na koppelen.'}</div></div>
               <div style="display:flex;gap:8px">${st && st.connected ? `<button data-test style="${btn(0)}">Testmail naar mij</button><button data-nu style="${btn(0)}">Wachtrij nu versturen</button><button data-uit style="${btn(0)}">Ontkoppelen</button>` : `<button data-aan style="${btn(1)}" ${st && st.appReady ? '' : 'disabled'}>Koppel Google</button>`}</div>
             </div>
           </div>
-          <p style="color:#6E6E73;font-size:12.5px;margin:10px 2px">Mails gaan weg vanuit het gekoppelde Gmail-account, met de handtekening. De wachtrij (event-mails) wordt elke 10 minuten automatisch verstuurd, nooit dubbel.</p>
+          <p style="color:#6E6E73;font-size:12.5px;margin:10px 2px">Mails gaan weg vanuit het gekoppelde Gmail-account, met de handtekening. De agenda in het OS toont die Google Agenda, en nieuwe boekingen komen in de pijplijn zodra iemand van de leiding de agenda open heeft. De wachtrij (event-mails) wordt elke 10 minuten automatisch verstuurd, nooit dubbel.</p>
           <p style="min-height:18px;margin:6px 2px;font-size:13px;color:#1F7AE0">${esc(melding || '')}</p>
           ${log.length ? `<h3 style="font-size:14px;margin:14px 2px 6px">Logboek</h3><table style="width:100%;border-collapse:collapse;font-size:13px">${log.map(regel).join('')}</table>` : ''}
         </div>`;
