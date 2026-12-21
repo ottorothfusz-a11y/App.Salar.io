@@ -431,6 +431,12 @@ window.__OS_SUPA = true;
       document.body.appendChild(w); teken(q.get('google') === 'gekoppeld' ? 'Google is gekoppeld.' : q.get('google') === 'mislukt' ? 'Koppelen is niet gelukt. Probeer het opnieuw.' : '');
     };
     k.onclick = open;
+    // niet over de 'live meeting'-balk van de app heen
+    setInterval(() => {
+      const live = [...document.querySelectorAll('.live')].find(e => e.offsetParent && e.getBoundingClientRect().bottom > innerHeight - 90);
+      const b = live ? (innerHeight - live.getBoundingClientRect().top + 10) + 'px' : '18px';
+      [k, document.getElementById('osToegang')].forEach(x => { if (x && x.style.bottom !== b) x.style.bottom = b; });
+    }, 1500);
     if (q.has('google')) { open(); history.replaceState(null, '', location.pathname + location.hash); }
   }
 
