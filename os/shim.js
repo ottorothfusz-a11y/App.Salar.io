@@ -6,7 +6,7 @@
      assets    → privé opslag-bucket os-assets, geserveerd via /_blob/<id> (service worker)
      downloads → gewone browserdownload
      sample    → /api/os-ai (Claude via de server, sleutel staat nooit in de browser)
-     mcp       → nog niet gekoppeld (Gmail, Drive, Metricool…): het OS toont dan zelf een melding
+     mcp       → Gmail via Edge Function os-google (rolcheck op de server); andere koppelingen volgen
    De sleutel hieronder is de publieke "publishable" sleutel; zonder login geeft die nergens toegang toe. */
 window.__OS_SUPA = true;
 
@@ -307,8 +307,8 @@ window.__OS_SUPA = true;
         navigator.serviceWorker.addEventListener('controllerchange', B.sendToken);
         navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.t === 'need-token') B.sendToken(); });
       }
-      setTimeout(() => toegangKnop(B), 1500);
-      return { B, db: makeDb(B), user: makeUser(B), assets: makeAssets(B), sample: makeSample(B) };
+      setTimeout(() => { toegangKnop(B); koppelKnop(B); }, 1500);
+      return { B, db: makeDb(B), user: makeUser(B), assets: makeAssets(B), sample: makeSample(B), mcp: makeMcp(B) };
     })();
     return bootP;
   }
@@ -355,6 +355,85 @@ window.__OS_SUPA = true;
     };
   }
 
+  /* ------------------------------------------------------------ koppelingen (Gmail via server) */
+  const FN_URL = SB_URL + '/functions/v1/os-google';
+  async function fnCall(B, body) {
+    const { data } = await B.sb.auth.getSession();
+    const t = data && data.session && data.session.access_token;
+    if (!t) throw { code: 'not_granted', message: 'Niet ingelogd' };
+    let r;
+    try { r = await fetch(FN_URL, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + t, apikey: SB_KEY }, body: JSON.stringify(body) }); }
+    catch (e) { throw { code: 'upstream_error', message: 'Server niet bereikbaar', retryable: true }; }
+    let j = null; try { j = await r.json(); } catch (e) { /* */ }
+    if (!j) throw { code: 'upstream_error', message: 'Leeg antwoord' };
+    if (j.error) throw { code: j.error.code || 'upstream_error', message: j.error.message || '' };
+    return j;
+  }
+  function makeMcp(B) {
+    if (!B.sb) return null;
+    const GMAIL = ['send_message', 'create_draft', 'update_draft', 'get_draft'];
+    const call = async (server, tool, input) => {
+      if (server !== 'Gmail' || !GMAIL.includes(tool)) throw { code: 'not_granted', message: server + ' is nog niet gekoppeld' };
+      try { return await fnCall(B, { action: 'tool', server, tool, input: input || {} }); }
+      catch (e) {
+        if (e && ['server_not_connected', 'needs_reauth', 'not_granted'].includes(e.code)) throw { code: 'tool_error', message: (e.message || 'Gmail is nog niet gekoppeld') + (e.code === 'not_granted' ? '' : ' (Alexander koppelt Google via de knop Koppelingen rechtsonder)') };
+        throw e;
+      }
+    };
+    return {
+      callTool: call,
+      watchTool(server, tool, input, cb) {
+        let dood = false;
+        call(server, tool, input).then(res => { if (!dood) cb({ type: 'data', result: res }); }, e => { if (!dood) cb({ type: 'error', error: e }); });
+        return () => { dood = true; };
+      },
+      invalidate: async () => {},
+      listTools: async () => ({ tools: [], fileArgs: false }),
+    };
+  }
+  function koppelKnop(B) {
+    if (!B.sb || !B.lid() || B.lid().rol !== 'eigenaar') return;
+    const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const k = document.createElement('button');
+    k.id = 'osKoppel'; k.type = 'button'; k.textContent = 'Koppelingen';
+    const t = document.getElementById('osToegang');
+    k.style.cssText = (t ? t.style.cssText : '') + ';right:' + (t ? (18 + t.offsetWidth + 8) : 110) + 'px';
+    document.body.appendChild(k);
+    const q = new URLSearchParams(location.search);
+    const open = async () => {
+      const w = document.createElement('div');
+      w.style.cssText = 'position:fixed;inset:0;z-index:99998;background:rgba(20,30,50,.28);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:grid;place-items:center;padding:16px;font:14px -apple-system,BlinkMacSystemFont,Inter,sans-serif';
+      const card = 'width:min(560px,100%);max-height:90vh;overflow:auto;background:rgba(255,255,255,.92);border-radius:22px;padding:22px;color:#1D1D1F;box-shadow:0 20px 60px -20px rgba(31,122,224,.35)';
+      const btn = (c) => `border:0;border-radius:999px;padding:9px 16px;font-weight:600;cursor:pointer;${c ? 'background:#1F7AE0;color:#fff' : 'background:rgba(0,0,0,.06);color:#1D1D1F'}`;
+      const teken = async (melding) => {
+        let st = null, log = [], fout = '';
+        try { st = await fnCall(B, { action: 'status' }); } catch (e) { fout = e.message || e.code; }
+        try { log = (await fnCall(B, { action: 'runlog' })).rows || []; } catch (e) { /* */ }
+        const tijd = v => { try { return new Date(v).toLocaleString('nl-NL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } };
+        const regel = r => `<tr><td style="padding:4px 6px;color:#6E6E73;white-space:nowrap">${esc(tijd(r.started_at))}</td><td style="padding:4px 6px">${r.ok ? '✅' : '⚠️'} ${esc(r.job)}</td><td style="padding:4px 6px;color:#6E6E73;font-size:12.5px">${esc(r.info ? (r.info.sent != null ? r.info.sent + ' verstuurd' + (r.info.failed ? ', ' + r.info.failed + ' mislukt' : '') + (r.info.blocked ? ', ' + r.info.blocked + ' geblokkeerd' : '') : (r.info.email || r.info.subject || r.info.message || r.info.error || '')) : '')}</td></tr>`;
+        w.innerHTML = `<div style="${card}">
+          <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-size:19px">Koppelingen</h2><button data-dicht style="background:none;border:0;color:#6E6E73;font-size:18px;cursor:pointer">✕</button></div>
+          <div style="margin-top:14px;padding:14px;border-radius:16px;background:rgba(31,122,224,.06)">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+              <div><b>Google (Gmail)</b><div style="color:#6E6E73;font-size:13px;margin-top:3px">${fout ? esc(fout) : st && st.connected ? 'Gekoppeld met ' + esc(st.email) + ' · sinds ' + esc(tijd(st.at)) : st && !st.appReady ? 'De Google-app wordt nog ingesteld.' : 'Nog niet gekoppeld. Mails vanuit het OS gaan pas weg na koppelen.'}</div></div>
+              <div style="display:flex;gap:8px">${st && st.connected ? `<button data-nu style="${btn(0)}">Wachtrij nu versturen</button><button data-uit style="${btn(0)}">Ontkoppelen</button>` : `<button data-aan style="${btn(1)}" ${st && st.appReady ? '' : 'disabled'}>Koppel Google</button>`}</div>
+            </div>
+          </div>
+          <p style="color:#6E6E73;font-size:12.5px;margin:10px 2px">Mails gaan weg vanuit het gekoppelde Gmail-account, met de handtekening. De wachtrij (event-mails) wordt elke 10 minuten automatisch verstuurd, nooit dubbel.</p>
+          <p style="min-height:18px;margin:6px 2px;font-size:13px;color:#1F7AE0">${esc(melding || '')}</p>
+          ${log.length ? `<h3 style="font-size:14px;margin:14px 2px 6px">Logboek</h3><table style="width:100%;border-collapse:collapse;font-size:13px">${log.map(regel).join('')}</table>` : ''}
+        </div>`;
+        w.querySelector('[data-dicht]').onclick = () => w.remove();
+        const a = w.querySelector('[data-aan]'); if (a) a.onclick = async () => { a.disabled = true; try { const r = await fnCall(B, { action: 'connect' }); location.href = r.url; } catch (e) { teken(e.message || e.code); } };
+        const u = w.querySelector('[data-uit]'); if (u) u.onclick = async () => { if (!confirm('Google ontkoppelen? Mails vanuit het OS gaan dan niet meer weg.')) return; try { await fnCall(B, { action: 'disconnect' }); teken('Ontkoppeld.'); } catch (e) { teken(e.message || e.code); } };
+        const n = w.querySelector('[data-nu]'); if (n) n.onclick = async () => { n.disabled = true; try { const r = await fnCall(B, { action: 'mailq-now' }); teken(r.due ? r.sent + ' verstuurd' + (r.failed ? ', ' + r.failed + ' mislukt' : '') + (r.blocked ? ', ' + r.blocked + ' geblokkeerd' : '') : 'Er staat nu niets klaar om te versturen.'); } catch (e) { teken(e.message || e.code); } };
+      };
+      document.body.appendChild(w); teken(q.get('google') === 'gekoppeld' ? 'Google is gekoppeld.' : q.get('google') === 'mislukt' ? 'Koppelen is niet gelukt. Probeer het opnieuw.' : '');
+    };
+    k.onclick = open;
+    if (q.has('google')) { open(); history.replaceState(null, '', location.pathname + location.hash); }
+  }
+
   window.claude = {
     async use(name) {
       const R = await boot();
@@ -364,7 +443,7 @@ window.__OS_SUPA = true;
         case 'assets': return R.assets;
         case 'downloads': return downloads;
         case 'sample': return R.sample;
-        case 'mcp': return null; // koppelingen (Gmail, Drive, Metricool…) volgen later
+        case 'mcp': return R.mcp; // Gmail via server (os-google); andere koppelingen volgen
         default: return null;
       }
     },
