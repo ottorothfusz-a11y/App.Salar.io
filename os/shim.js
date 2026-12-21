@@ -307,7 +307,7 @@ window.__OS_SUPA = true;
         navigator.serviceWorker.addEventListener('controllerchange', B.sendToken);
         navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.t === 'need-token') B.sendToken(); });
       }
-      setTimeout(() => { toegangKnop(B); koppelKnop(B); }, 1500);
+      setTimeout(() => { toegangKnop(B); koppelKnop(B); versieKnop(B); testBalk(); }, 1500);
       return { B, db: makeDb(B), user: makeUser(B), assets: makeAssets(B), sample: makeSample(B), mcp: makeMcp(B) };
     })();
     return bootP;
@@ -352,6 +352,104 @@ window.__OS_SUPA = true;
         };
       };
       document.body.appendChild(w); teken('');
+    };
+  }
+
+  /* ------------------------------------------------------------ versies (uploaden, testen, live zetten) */
+  const VFN_URL = SB_URL + '/functions/v1/os-versie';
+  async function vCall(B, body) {
+    const { data } = await B.sb.auth.getSession();
+    const t = data && data.session && data.session.access_token;
+    if (!t) throw { message: 'Niet ingelogd' };
+    let r; try { r = await fetch(VFN_URL, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + t, apikey: SB_KEY }, body: JSON.stringify(body) }); }
+    catch (e) { throw { message: 'Server niet bereikbaar' }; }
+    let j = null; try { j = await r.json(); } catch (e) { /* */ }
+    if (!j) throw { message: 'Leeg antwoord van de server' };
+    if (j.error) throw { message: j.error.message || j.error.code };
+    return j;
+  }
+  function testBalk() {
+    const id = window.__OS_TESTVERSIE; if (!id) return;
+    const b = document.createElement('div');
+    b.style.cssText = 'position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:99997;display:flex;gap:10px;align-items:center;padding:8px 10px 8px 16px;border-radius:999px;background:rgba(255,159,10,.92);color:#1D1D1F;font:600 13px -apple-system,BlinkMacSystemFont,Inter,sans-serif;box-shadow:0 10px 30px -10px rgba(0,0,0,.35)';
+    b.innerHTML = '<span>Testversie · de data is wel echt</span><a href="/os" style="background:rgba(255,255,255,.8);color:#1D1D1F;text-decoration:none;border-radius:999px;padding:5px 12px">Naar live</a>';
+    document.body.appendChild(b);
+  }
+  function versieKnop(B) {
+    if (!B.sb || !B.lid() || B.lid().rol !== 'eigenaar' || window.__OS_TESTVERSIE) return;
+    const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const k = document.createElement('button');
+    k.id = 'osVersies'; k.type = 'button'; k.textContent = 'Versies';
+    const t = document.getElementById('osToegang'), kp = document.getElementById('osKoppel');
+    k.style.cssText = (t ? t.style.cssText : '') + ';right:' + (18 + (t ? t.offsetWidth + 8 : 0) + (kp ? kp.offsetWidth + 8 : 0)) + 'px';
+    document.body.appendChild(k);
+    const tijd = v => { try { return new Date(v).toLocaleString('nl-NL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } };
+    const kb = (k2) => ({ test: ['Test', '#FF9F0A'], live: ['Live', '#30A46C'], oud: ['Oud', '#8E8E93'], afgewezen: ['Afgewezen', '#E5484D'] }[k2] || [k2, '#8E8E93']);
+    const btn = (p) => `border:0;border-radius:999px;padding:8px 14px;font-weight:600;font-size:13px;cursor:pointer;${p ? 'background:#1F7AE0;color:#fff' : 'background:rgba(0,0,0,.06);color:#1D1D1F'}`;
+    k.onclick = () => {
+      const w = document.createElement('div');
+      w.style.cssText = 'position:fixed;inset:0;z-index:99998;background:rgba(20,30,50,.28);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:grid;place-items:center;padding:16px;font:14px -apple-system,BlinkMacSystemFont,Inter,sans-serif';
+      w.addEventListener('click', e => { if (e.target === w) w.remove(); });
+      document.body.appendChild(w);
+      const teken = async (melding, fout) => {
+        let rows = [], ik = '', err = '';
+        try { const r = await vCall(B, { action: 'lijst' }); rows = r.rows || []; ik = r.ik; } catch (e) { err = e.message; }
+        const heeftLive = rows.some(r => r.status === 'live');
+        const rij = r => {
+          const [lab, kl] = kb(r.status); const eigen = r.door === ik;
+          const mis = (r.rapport || []).filter(x => !x.ok);
+          const acties = r.status === 'test'
+            ? `<a href="/os?versie=${esc(r.id)}" target="_blank" rel="noopener" style="${btn(0)};text-decoration:none;display:inline-block">Bekijk test</a>`
+              + (eigen ? `<span title="Een andere eigenaar keurt goed" style="${btn(0)};opacity:.5;cursor:default">Wacht op goedkeuring</span>` : `<button data-live="${esc(r.id)}" style="${btn(1)}">Live zetten</button>`)
+              + `<button data-weg="${esc(r.id)}" style="${btn(0)}">Afwijzen</button>`
+            : r.status === 'oud' && r.live_at ? `<button data-live="${esc(r.id)}" style="${btn(0)}">Terugzetten</button>` : '';
+          return `<div style="padding:12px 14px;border-radius:16px;background:${r.status === 'live' ? 'rgba(48,164,108,.08)' : 'rgba(0,0,0,.03)'};margin-top:8px">
+            <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap">
+              <div><span style="display:inline-block;font-size:11.5px;font-weight:700;color:#fff;background:${kl};border-radius:999px;padding:2px 9px;margin-right:6px">${lab}</span><b>${esc(r.notitie || 'Nieuwe versie')}</b>
+              <div style="color:#6E6E73;font-size:12.5px;margin-top:3px">${esc(r.door_naam || '')} · ${esc(tijd(r.created_at))}${r.live_at ? ' · live gezet ' + esc(tijd(r.live_at)) + (r.live_door_naam ? ' door ' + esc(r.live_door_naam) : '') : ''}</div></div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap">${acties}</div>
+            </div>
+            ${mis.length ? `<div style="margin-top:8px;font-size:12.5px;color:${r.status === 'afgewezen' ? '#C4314B' : '#8A5A00'}">${r.status === 'afgewezen' ? 'Niet geschikt: ' : 'Let op: '}${mis.map(x => esc(x.naam)).join(', ')}. ${r.status === 'afgewezen' ? 'Laat Otto even kijken.' : 'Deze onderdelen werken in deze versie anders.'}</div>` : ''}
+          </div>`;
+        };
+        w.innerHTML = `<div style="width:min(640px,100%);max-height:90vh;overflow:auto;background:rgba(255,255,255,.92);border-radius:22px;padding:22px;color:#1D1D1F;box-shadow:0 20px 60px -20px rgba(31,122,224,.35)">
+          <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-size:19px">Versies van het OS</h2><button data-dicht style="background:none;border:0;color:#6E6E73;font-size:18px;cursor:pointer">✕</button></div>
+          <p style="color:#6E6E73;font-size:13px;line-height:1.5;margin:8px 0 14px">Upload een nieuwe versie (de <b>index.html</b> uit de export). Hij komt eerst als <b>test</b> klaar, met dezelfde echte data. Een andere eigenaar zet hem live. Inloggen, rechten en beveiliging blijven altijd van de server.</p>
+          <label data-drop style="display:block;border:1.5px dashed rgba(31,122,224,.45);border-radius:16px;padding:18px;text-align:center;cursor:pointer;background:rgba(31,122,224,.04)">
+            <input type="file" accept=".html,text/html" style="display:none" data-file>
+            <b data-fnaam>Kies of sleep index.html hierheen</b><div style="color:#6E6E73;font-size:12.5px;margin-top:4px">Alleen het OS-bestand, max 12 MB</div>
+          </label>
+          <div style="display:flex;gap:8px;margin-top:10px"><input data-notitie placeholder="Wat is er veranderd? (bijv. nieuwe KPI-tegel)" maxlength="200" style="flex:1;border:0;border-radius:12px;padding:10px 12px;background:rgba(0,0,0,.05);font:inherit"><button data-up style="${btn(1)}" disabled>Uploaden</button></div>
+          <p style="min-height:18px;margin:10px 2px 0;font-size:13px;color:${fout ? '#C4314B' : '#1F7AE0'}">${esc(melding || err || '')}</p>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px"><h3 style="font-size:14px;margin:0">Geschiedenis</h3>${heeftLive ? `<button data-terug style="${btn(0)}">Terug naar vorige versie</button>` : '<span style="color:#6E6E73;font-size:12.5px">Live: vaste basisversie</span>'}</div>
+          ${rows.length ? rows.map(rij).join('') : '<p style="color:#6E6E73;font-size:13px">Nog geen versies geüpload.</p>'}
+        </div>`;
+        w.querySelector('[data-dicht]').onclick = () => w.remove();
+        const f = w.querySelector('[data-file]'), up = w.querySelector('[data-up]'), drop = w.querySelector('[data-drop]');
+        let bestand = null;
+        const kies = (x) => { bestand = x || null; up.disabled = !bestand; w.querySelector('[data-fnaam]').textContent = bestand ? bestand.name + ' · ' + Math.round(bestand.size / 1024) + ' KB' : 'Kies of sleep index.html hierheen'; };
+        f.onchange = () => kies(f.files[0]);
+        drop.addEventListener('dragover', e => { e.preventDefault(); drop.style.background = 'rgba(31,122,224,.1)'; });
+        drop.addEventListener('dragleave', () => { drop.style.background = 'rgba(31,122,224,.04)'; });
+        drop.addEventListener('drop', e => { e.preventDefault(); drop.style.background = 'rgba(31,122,224,.04)'; kies(e.dataTransfer.files[0]); });
+        up.onclick = async () => {
+          if (!bestand) return; if (bestand.size > 12 * 1024 * 1024) return teken('Bestand is te groot.', true);
+          up.disabled = true; up.textContent = 'Bezig…';
+          try {
+            const html = await bestand.text();
+            const r = await vCall(B, { action: 'upload', html, notitie: w.querySelector('[data-notitie]').value });
+            teken(r.ok ? 'Geüpload als testversie. Bekijk hem met "Bekijk test".' : 'Deze versie past niet op de server. Zie de melding hieronder.', !r.ok);
+          } catch (e) { teken(e.message, true); }
+        };
+        w.querySelectorAll('[data-live]').forEach(b => b.onclick = async () => {
+          if (!confirm('Deze versie live zetten voor het hele team?')) return;
+          b.disabled = true; try { await vCall(B, { action: 'live', id: b.dataset.live }); teken('Live gezet. Iedereen krijgt hem bij de volgende keer laden.'); } catch (e) { teken(e.message, true); }
+        });
+        w.querySelectorAll('[data-weg]').forEach(b => b.onclick = async () => { b.disabled = true; try { await vCall(B, { action: 'afwijzen', id: b.dataset.weg }); teken('Afgewezen.'); } catch (e) { teken(e.message, true); } });
+        const tb = w.querySelector('[data-terug]');
+        if (tb) tb.onclick = async () => { if (!confirm('Terug naar de vorige versie?')) return; tb.disabled = true; try { const r = await vCall(B, { action: 'terug' }); teken(r.naar === 'basis' ? 'Terug op de vaste basisversie.' : 'Vorige versie staat weer live.'); } catch (e) { teken(e.message, true); } };
+      };
+      teken('');
     };
   }
 
@@ -416,7 +514,7 @@ window.__OS_SUPA = true;
           <div style="margin-top:14px;padding:14px;border-radius:16px;background:rgba(31,122,224,.06)">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
               <div><b>Google (Gmail)</b><div style="color:#6E6E73;font-size:13px;margin-top:3px">${fout ? esc(fout) : st && st.connected ? 'Gekoppeld met ' + esc(st.email) + ' · sinds ' + esc(tijd(st.at)) : st && !st.appReady ? 'De Google-app wordt nog ingesteld.' : 'Nog niet gekoppeld. Mails vanuit het OS gaan pas weg na koppelen.'}</div></div>
-              <div style="display:flex;gap:8px">${st && st.connected ? `<button data-nu style="${btn(0)}">Wachtrij nu versturen</button><button data-uit style="${btn(0)}">Ontkoppelen</button>` : `<button data-aan style="${btn(1)}" ${st && st.appReady ? '' : 'disabled'}>Koppel Google</button>`}</div>
+              <div style="display:flex;gap:8px">${st && st.connected ? `<button data-test style="${btn(0)}">Testmail naar mij</button><button data-nu style="${btn(0)}">Wachtrij nu versturen</button><button data-uit style="${btn(0)}">Ontkoppelen</button>` : `<button data-aan style="${btn(1)}" ${st && st.appReady ? '' : 'disabled'}>Koppel Google</button>`}</div>
             </div>
           </div>
           <p style="color:#6E6E73;font-size:12.5px;margin:10px 2px">Mails gaan weg vanuit het gekoppelde Gmail-account, met de handtekening. De wachtrij (event-mails) wordt elke 10 minuten automatisch verstuurd, nooit dubbel.</p>
@@ -426,6 +524,7 @@ window.__OS_SUPA = true;
         w.querySelector('[data-dicht]').onclick = () => w.remove();
         const a = w.querySelector('[data-aan]'); if (a) a.onclick = async () => { a.disabled = true; try { const r = await fnCall(B, { action: 'connect' }); location.href = r.url; } catch (e) { teken(e.message || e.code); } };
         const u = w.querySelector('[data-uit]'); if (u) u.onclick = async () => { if (!confirm('Google ontkoppelen? Mails vanuit het OS gaan dan niet meer weg.')) return; try { await fnCall(B, { action: 'disconnect' }); teken('Ontkoppeld.'); } catch (e) { teken(e.message || e.code); } };
+        const tm = w.querySelector('[data-test]'); if (tm) tm.onclick = async () => { tm.disabled = true; try { const r = await fnCall(B, { action: 'testmail' }); teken('Testmail verstuurd naar ' + (r.to || 'jou') + '. Kijk in je inbox.'); } catch (e) { teken(e.message || e.code); } };
         const n = w.querySelector('[data-nu]'); if (n) n.onclick = async () => { n.disabled = true; try { const r = await fnCall(B, { action: 'mailq-now' }); teken(r.due ? r.sent + ' verstuurd' + (r.failed ? ', ' + r.failed + ' mislukt' : '') + (r.blocked ? ', ' + r.blocked + ' geblokkeerd' : '') : 'Er staat nu niets klaar om te versturen.'); } catch (e) { teken(e.message || e.code); } };
       };
       document.body.appendChild(w); teken(q.get('google') === 'gekoppeld' ? 'Google is gekoppeld.' : q.get('google') === 'mislukt' ? 'Koppelen is niet gelukt. Probeer het opnieuw.' : '');
@@ -435,7 +534,7 @@ window.__OS_SUPA = true;
     setInterval(() => {
       const live = [...document.querySelectorAll('.live')].find(e => e.offsetParent && e.getBoundingClientRect().bottom > innerHeight - 90);
       const b = live ? (innerHeight - live.getBoundingClientRect().top + 10) + 'px' : '18px';
-      [k, document.getElementById('osToegang')].forEach(x => { if (x && x.style.bottom !== b) x.style.bottom = b; });
+      [k, document.getElementById('osToegang'), document.getElementById('osVersies')].forEach(x => { if (x && x.style.bottom !== b) x.style.bottom = b; });
     }, 1500);
     if (q.has('google')) { open(); history.replaceState(null, '', location.pathname + location.hash); }
   }
