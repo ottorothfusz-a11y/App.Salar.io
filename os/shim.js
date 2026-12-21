@@ -254,9 +254,9 @@ window.__OS_SUPA = true;
 #osLogin button:active{transform:scale(.98)}#osLogin button:disabled{opacity:.6;cursor:default}
 #osLogin .olmsg{all:unset;display:block;min-height:20px;margin-top:14px;font-size:13px;color:var(--t2);text-align:center}#osLogin .olmsg.b{color:var(--crit)}
 #osLogin .olf{all:unset;display:block;margin-top:18px;text-align:center;font-size:12px;color:var(--t3)}</style>
-<div class="k"><div class="mono"><img src="/os/logo.png" alt=""></div><h1>Salar Azimi <em>OS</em></h1><p class="s">Log in met je e-mailadres. Je krijgt een code van 6 cijfers.</p>
+<div class="k"><div class="mono"><img src="/os/logo.png" alt=""></div><h1>Salar Azimi <em>OS</em></h1><p class="s">Log in met je e-mailadres. Je krijgt een inlogcode per mail (afzender Infoscale).</p>
 <form id="olM"><label for="olE">E-mailadres</label><input id="olE" type="email" autocomplete="email" placeholder="naam@bedrijf.nl" required><button>Stuur code</button></form>
-<form id="olC" hidden><label for="olK">Code uit je mail</label><input id="olK" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="••••••"><button>Inloggen</button></form>
+<form id="olC" hidden><label for="olK">Code uit je mail</label><input id="olK" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="••••••••"><button>Inloggen</button></form>
 <div class="olmsg" id="olMsg"></div><div class="olf">app.salarazimi.nl</div></div>`;
       document.body.appendChild(w);
       const msg = (t, b) => { const m = w.querySelector('#olMsg'); m.textContent = t || ''; m.className = 'olmsg' + (b ? ' b' : ''); };
