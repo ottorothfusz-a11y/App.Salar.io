@@ -122,5 +122,17 @@
         }
       ]
     }
-  ]
+  ],
+  "rewrites": [
+    {
+      "source": "/os",
+      "destination": "/api/os"
+    }
+  ],
+  "functions": {
+    "api/os.js": {
+      "includeFiles": "os-basis.html",
+      "maxDuration": 15
+    }
+  }
 }
