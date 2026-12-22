@@ -16,6 +16,16 @@ function basisHtml() {
   }
   return basis;
 }
+// Live versie in het geheugen van de server: niet bij elke paginalading 4+ MB uit de database halen.
+let liveCache = null; // { html, at }
+const LIVE_TTL = 60 * 1000;
+async function live() {
+  if (liveCache && Date.now() - liveCache.at < LIVE_TTL) return liveCache.html;
+  const h = await uitDb(null);
+  if (h) { liveCache = { html: h, at: Date.now() }; return h; }
+  if (liveCache) { liveCache.at = Date.now() - LIVE_TTL + 15000; return liveCache.html; } // database traag: laatste bekende versie tonen
+  return null;
+}
 async function uitDb(id) {
   const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 6000);
   try {
@@ -44,8 +54,8 @@ module.exports = async (req, res) => {
     if (!h) return res.status(404).send('<!doctype html><meta charset="utf-8"><p style="font-family:sans-serif;padding:40px">Deze testversie bestaat niet (meer).</p>');
     return res.status(200).send(h.replace(/<head([^>]*)>/i, (m) => `${m}<script>window.__OS_TESTVERSIE=${JSON.stringify(versie)};</script>`));
   }
-  const h = await uitDb(null);
-  res.setHeader('cache-control', 'no-cache');
+  const h = await live();
+  res.setHeader('cache-control', 'public, max-age=0, s-maxage=60, stale-while-revalidate=600');
   res.setHeader('x-os-bron', h ? 'live' : 'basis');
   return res.status(200).send(h || basisHtml());
 };
