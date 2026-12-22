@@ -469,10 +469,12 @@ window.__OS_SUPA = true;
   }
   function makeMcp(B) {
     if (!B.sb) return null;
-    const GMAIL = ['send_message', 'create_draft', 'update_draft', 'get_draft'];
+    const GMAIL = ['send_message', 'create_draft', 'update_draft', 'get_draft', 'search_threads', 'get_thread'];
+    const DRIVE = ['search_files', 'read_file_content', 'download_file_content', 'create_file'];
+    const SHEETS = ['get_values', 'update_values'];
     const call = async (server, tool, input) => {
       const CAL = ['list_calendars', 'list_events', 'get_event', 'create_event', 'update_event', 'delete_event', 'respond_to_event'];
-      if (!((server === 'Gmail' && GMAIL.includes(tool)) || (server === 'Google Calendar' && CAL.includes(tool)))) throw { code: 'not_granted', message: server + ' is nog niet gekoppeld' };
+      if (!((server === 'Gmail' && GMAIL.includes(tool)) || (server === 'Google Calendar' && CAL.includes(tool)) || (server === 'Google Drive' && DRIVE.includes(tool)) || (server === 'Google Sheets' && SHEETS.includes(tool)))) throw { code: 'not_granted', message: server + ' is nog niet gekoppeld' };
       try { return await fnCall(B, { action: 'tool', server, tool, input: input || {} }); }
       catch (e) {
         if (e && ['server_not_connected', 'needs_reauth', 'not_granted'].includes(e.code)) throw { code: 'tool_error', message: (e.message || 'Google is nog niet gekoppeld') + (e.code === 'not_granted' ? '' : ' (Alexander koppelt Google via de knop Koppelingen rechtsonder)') };
@@ -514,9 +516,10 @@ window.__OS_SUPA = true;
           <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-size:19px">Koppelingen</h2><button data-dicht style="background:none;border:0;color:#6E6E73;font-size:18px;cursor:pointer">✕</button></div>
           <div style="margin-top:14px;padding:14px;border-radius:16px;background:rgba(31,122,224,.06)">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-              <div><b>Google (Gmail + Agenda)</b><div style="color:#6E6E73;font-size:13px;margin-top:3px">${fout ? esc(fout) : st && st.connected ? 'Gekoppeld met ' + esc(st.email) + ' · sinds ' + esc(tijd(st.at)) : st && !st.appReady ? 'De Google-app wordt nog ingesteld.' : 'Nog niet gekoppeld. Mails vanuit het OS gaan pas weg na koppelen.'}</div></div>
-              <div style="display:flex;gap:8px">${st && st.connected ? `<button data-test style="${btn(0)}">Testmail naar mij</button><button data-nu style="${btn(0)}">Wachtrij nu versturen</button><button data-uit style="${btn(0)}">Ontkoppelen</button>` : `<button data-aan style="${btn(1)}" ${st && st.appReady ? '' : 'disabled'}>Koppel Google</button>`}</div>
+              <div><b>Google (Gmail, Agenda, Drive en Sheets)</b><div style="color:#6E6E73;font-size:13px;margin-top:3px">${fout ? esc(fout) : st && st.connected ? 'Gekoppeld met ' + esc(st.email) + ' · sinds ' + esc(tijd(st.at)) : st && !st.appReady ? 'De Google-app wordt nog ingesteld.' : 'Nog niet gekoppeld. Mails vanuit het OS gaan pas weg na koppelen.'}</div></div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">${st && st.connected && (st.mist || []).length ? `<button data-aan style="${btn(1)}">Opnieuw koppelen (nieuwe rechten)</button>` : ''}${st && st.connected ? `<button data-test style="${btn(0)}">Testmail naar mij</button><button data-nu style="${btn(0)}">Wachtrij nu versturen</button><button data-uit style="${btn(0)}">Ontkoppelen</button>` : `<button data-aan style="${btn(1)}" ${st && st.appReady ? '' : 'disabled'}>Koppel Google</button>`}</div>
             </div>
+            ${st && st.connected && (st.mist || []).length ? `<div style="margin-top:10px;font-size:13px;color:#1D1D1F">Nieuw: het OS kan nu ook mails van leads in de tijdlijn zetten, de Drive bijwerken en Google Sheets lezen. Klik één keer op <b>Opnieuw koppelen</b> en geef bij Google toestemming.</div>` : ''}
           </div>
           <p style="color:#6E6E73;font-size:12.5px;margin:10px 2px">Mails gaan weg vanuit het gekoppelde Gmail-account, met de handtekening. De agenda in het OS toont die Google Agenda, en nieuwe boekingen komen in de pijplijn zodra iemand van de leiding de agenda open heeft. De wachtrij (event-mails) wordt elke 10 minuten automatisch verstuurd, nooit dubbel.</p>
           <p style="min-height:18px;margin:6px 2px;font-size:13px;color:#1F7AE0">${esc(melding || '')}</p>
@@ -539,6 +542,24 @@ window.__OS_SUPA = true;
     }, 1500);
     if (q.has('google')) { open(); history.replaceState(null, '', location.pathname + location.hash); }
   }
+
+  // Stripe-betalingen (door de server os-stripe in 'payments' gezet): ticket + fase, net als een handmatige betaling.
+  // Draait alleen bij de eigenaar; elke betaling één keer (verwerkt: true).
+  setInterval(async () => {
+    try {
+      if (typeof S === 'undefined' || !S.owner || S.viewAs || !Array.isArray(S.payments) || !Array.isArray(S.deals)) return;
+      if (typeof issueTickets !== 'function' || typeof syncCash !== 'function' || typeof patch !== 'function') return;
+      if (stripeBezig) return; stripeBezig = true;
+      for (const p of S.payments.filter(x => x.bron === 'stripe' && !x.verwerkt && x.dealId && x.status === 'received')) {
+        const d = S.deals.find(x => x.id === p.dealId); if (!d) continue;
+        p.verwerkt = true;
+        if (!p.refund) await issueTickets(p.dealId);
+        await syncCash(d.contactId);
+        await patch('payments/' + p.id, { verwerkt: true });
+      }
+    } catch (e) { console.warn('stripe-verwerking', e); } finally { stripeBezig = false; }
+  }, 20000);
+  let stripeBezig = false;
 
   window.claude = {
     async use(name) {
