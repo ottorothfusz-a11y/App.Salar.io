@@ -473,6 +473,13 @@ window.__OS_SUPA = true;
     const DRIVE = ['search_files', 'read_file_content', 'download_file_content', 'create_file'];
     const SHEETS = ['get_values', 'update_values'];
     const call = async (server, tool, input) => {
+      if (server === 'Claude Code Remote' && tool === 'fire_trigger' && input && input.trigger_id === 'trig_011qi5soctbjCjdqhC3REb4x') {
+        // "Nu ophalen" bij Fireflies: direct via de server (os-fireflies)
+        const { data } = await B.sb.auth.getSession(); const t = data && data.session && data.session.access_token;
+        const r = await fetch(FN_URL.replace('/os-google', '/os-fireflies'), { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + t, apikey: SB_KEY }, body: '{}' });
+        const j = await r.json().catch(() => null); if (!j || j.error) throw { code: (j && j.error && j.error.code) || 'tool_error', message: (j && j.error && j.error.message) || '' };
+        return { payload: j };
+      }
       const CAL = ['list_calendars', 'list_events', 'get_event', 'create_event', 'update_event', 'delete_event', 'respond_to_event'];
       if (!((server === 'Gmail' && GMAIL.includes(tool)) || (server === 'Google Calendar' && CAL.includes(tool)) || (server === 'Google Drive' && DRIVE.includes(tool)) || (server === 'Google Sheets' && SHEETS.includes(tool)))) throw { code: 'not_granted', message: server + ' is nog niet gekoppeld' };
       try { return await fnCall(B, { action: 'tool', server, tool, input: input || {} }); }
