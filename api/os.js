@@ -55,7 +55,7 @@ module.exports = async (req, res) => {
     return res.status(200).send(h.replace(/<head([^>]*)>/i, (m) => `${m}<script>window.__OS_TESTVERSIE=${JSON.stringify(versie)};</script>`));
   }
   const h = await live();
-  res.setHeader('cache-control', 'public, max-age=0, s-maxage=60, stale-while-revalidate=600');
+  res.setHeader('cache-control', h ? 'public, max-age=0, s-maxage=60, stale-while-revalidate=600' : 'no-cache');
   res.setHeader('x-os-bron', h ? 'live' : 'basis');
   return res.status(200).send(h || basisHtml());
 };
