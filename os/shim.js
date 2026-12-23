@@ -350,7 +350,7 @@ window.__OS_SUPA = true;
         navigator.serviceWorker.addEventListener('controllerchange', B.sendToken);
         navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.t === 'need-token') B.sendToken(); });
       }
-      setTimeout(() => { toegangKnop(B); koppelKnop(B); versieKnop(B); testBalk(); }, 1500);
+      setTimeout(() => { toegangKnop(B); koppelKnop(B); versieKnop(B); beheerDock(); testBalk(); }, 1500);
       return { B, db: makeDb(B), user: makeUser(B), assets: makeAssets(B), sample: makeSample(B), mcp: makeMcp(B) };
     })();
     return bootP;
@@ -416,6 +416,50 @@ window.__OS_SUPA = true;
       };
       document.body.appendChild(w); teken('');
     };
+  }
+
+
+  /* ------------------------------------------------------------ beheerknop (alleen eigenaar)
+     De losse knoppen Versies, Koppelingen en Toegang gaan in één klein rondje. Dat rondje verdwijnt
+     in het deelnemersportaal en zodra er een scherm over de hele pagina ligt (zoals Bekijk als). */
+  function beheerDock() {
+    const knoppen = ['osVersies', 'osKoppel', 'osToegang'].map(id => document.getElementById(id)).filter(Boolean);
+    if (!knoppen.length || document.getElementById('osDock')) return;
+    const css = document.createElement('style');
+    css.textContent = `
+#osDock{position:fixed;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);z-index:9990;display:flex;flex-direction:column;align-items:flex-end;gap:8px;font:600 13px -apple-system,BlinkMacSystemFont,Inter,sans-serif;transition:opacity .2s}
+#osDock.weg{opacity:0;pointer-events:none}
+#osDock .dk-menu{display:none;flex-direction:column;gap:2px;padding:6px;border-radius:16px;background:rgba(255,255,255,.78);-webkit-backdrop-filter:saturate(180%) blur(24px);backdrop-filter:saturate(180%) blur(24px);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 0 0 .5px rgba(40,35,25,.14),0 18px 40px -14px rgba(20,15,5,.4)}
+#osDock.open .dk-menu{display:flex}
+#osDock .dk-menu button{all:unset;box-sizing:border-box;cursor:pointer;padding:10px 16px;border-radius:11px;color:#1D1D1F;font:600 14px -apple-system,BlinkMacSystemFont,Inter,sans-serif;min-width:150px}
+#osDock .dk-menu button:hover{background:rgba(0,0,0,.06)}
+#osDock .dk-rond{all:unset;cursor:pointer;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.7);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 0 0 .5px rgba(40,35,25,.14),0 8px 22px -10px rgba(20,15,5,.4);color:#6E6E73}
+#osDock .dk-rond:hover{color:#1D1D1F}
+@media (max-width:820px){#osDock{bottom:calc(env(safe-area-inset-bottom,0px) + 104px);right:10px}#osDock .dk-rond{width:34px;height:34px}}`;
+    document.head.appendChild(css);
+    const dock = document.createElement('div'); dock.id = 'osDock';
+    const menu = document.createElement('div'); menu.className = 'dk-menu';
+    knoppen.forEach(k => { k.removeAttribute('style'); menu.appendChild(k); k.addEventListener('click', () => dock.classList.remove('open')); });
+    const rond = document.createElement('button'); rond.type = 'button'; rond.className = 'dk-rond'; rond.title = 'Beheer (alleen eigenaar)';
+    rond.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
+    rond.onclick = e => { e.stopPropagation(); dock.classList.toggle('open'); };
+    document.addEventListener('click', e => { if (!dock.contains(e.target)) dock.classList.remove('open'); });
+    dock.append(menu, rond); document.body.appendChild(dock);
+    // Verbergen in het deelnemersportaal en als er een volledig scherm overheen ligt (Bekijk als, rondleiding, pop-ups).
+    const bedekt = () => {
+      if (/deelnemer/i.test(location.hash)) return true;
+      const vw = innerWidth, vh = innerHeight;
+      for (const el of document.body.children) {
+        if (el === dock || el.id === 'osTestBalk' || el.tagName === 'SCRIPT' || el.tagName === 'STYLE') continue;
+        const cs = getComputedStyle(el);
+        if (cs.position !== 'fixed' || cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) continue;
+        const r = el.getBoundingClientRect();
+        if (r.width >= vw * .9 && r.height >= vh * .85) return true;
+      }
+      return false;
+    };
+    const kijk = () => { const w = bedekt(); dock.classList.toggle('weg', w); if (w) dock.classList.remove('open'); };
+    setInterval(kijk, 600); addEventListener('hashchange', kijk); kijk();
   }
 
   /* ------------------------------------------------------------ versies (uploaden, testen, live zetten) */
@@ -607,8 +651,9 @@ window.__OS_SUPA = true;
     // niet over de 'live meeting'-balk van de app heen
     setInterval(() => {
       const live = [...document.querySelectorAll('.live')].find(e => e.offsetParent && e.getBoundingClientRect().bottom > innerHeight - 90);
-      const b = live ? (innerHeight - live.getBoundingClientRect().top + 10) + 'px' : '18px';
-      [k, document.getElementById('osToegang'), document.getElementById('osVersies')].forEach(x => { if (x && x.style.bottom !== b) x.style.bottom = b; });
+      const d = document.getElementById('osDock'); if (!d) return;
+      const b = live ? (innerHeight - live.getBoundingClientRect().top + 10) + 'px' : '';
+      if (d.style.bottom !== b) d.style.bottom = b;
     }, 1500);
     if (q.has('google')) { open(); history.replaceState(null, '', location.pathname + location.hash); }
   }
