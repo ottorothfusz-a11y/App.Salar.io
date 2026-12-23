@@ -362,6 +362,19 @@ window.__OS_SUPA = true;
         navigator.serviceWorker.addEventListener('controllerchange', B.sendToken);
         navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.t === 'need-token') B.sendToken(); });
       }
+      // Klanten toegang geven vanuit het OS (osGrant): als deelnemer, zonder extra mail (het OS stuurt zelf de dashboardmail).
+      // Bestaat de persoon al (bijv. een setter), dan blijft zijn rol staan en wordt hij alleen weer actief gezet.
+      if (B.sb && B.lid() && B.lid().rol === 'eigenaar') window.osLidZet = async ({ email, naam, rol }) => {
+        email = String(email || '').trim().toLowerCase();
+        const { data: L, error: le } = await B.sb.rpc('os_leden_lijst'); if (le) throw le;
+        const bestaand = (L || []).find(x => String(x.email).toLowerCase() === email);
+        const p = bestaand ? { p_email: email, p_naam: bestaand.naam || naam || '', p_rol: bestaand.rol, p_actief: true }
+          : { p_email: email, p_naam: naam || '', p_rol: (!rol || rol === 'lid') ? 'deelnemer' : rol, p_actief: true };
+        if (bestaand && bestaand.actief) return { ok: true };
+        const { data: r, error } = await B.sb.rpc('os_lid_zet', p); if (error) throw error;
+        if (!r || !r.ok) throw new Error((r && r.reden) || 'Toegang geven lukte niet');
+        return { ok: true };
+      };
       setTimeout(() => { toegangKnop(B); koppelKnop(B); versieKnop(B); beheerDock(); testBalk(); }, 1500);
       return { B, db: makeDb(B), user: makeUser(B), assets: makeAssets(B), sample: makeSample(B), mcp: makeMcp(B) };
     })();
