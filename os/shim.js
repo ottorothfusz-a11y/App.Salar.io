@@ -293,9 +293,9 @@ window.__OS_SUPA = true;
 #osLogin button:active{transform:scale(.98)}#osLogin button:disabled{opacity:.6;cursor:default}
 #osLogin .olmsg{all:unset;display:block;min-height:20px;margin-top:14px;font-size:13px;color:var(--t2);text-align:center}#osLogin .olmsg.b{color:var(--crit)}
 #osLogin .olf{all:unset;display:block;margin-top:18px;text-align:center;font-size:12px;color:var(--t3)}</style>
-<div class="k"><div class="mono"><img src="/os/logo.png" alt=""></div><h1>Salar Azimi <em>OS</em></h1><p class="s">Log in met je e-mailadres. Je krijgt een inlogcode per mail (afzender Infoscale).</p>
+<div class="k"><div class="mono"><img src="/os/logo.png" alt=""></div><h1>Salar Azimi <em>OS</em></h1><p class="s">Log in met je e-mailadres. Je krijgt een inlogcode per mail.</p>
 <form id="olM"><label for="olE">E-mailadres</label><input id="olE" type="email" autocomplete="email" placeholder="naam@bedrijf.nl" required><button>Stuur code</button></form>
-<form id="olC" hidden><label for="olK">Code uit je mail</label><input id="olK" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="••••••••"><button>Inloggen</button></form>
+<form id="olC" hidden><label for="olK">Code uit je mail</label><input id="olK" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="••••••••"><button>Inloggen</button><button type="button" id="olT" style="background:none;color:var(--t2);box-shadow:none;margin-top:6px;height:36px;font-weight:500">Ander e-mailadres of nieuwe code</button></form>
 <div class="olmsg" id="olMsg"></div><div class="olf">app.salarazimi.nl</div></div>`;
       document.body.appendChild(w);
       const msg = (t, b) => { const m = w.querySelector('#olMsg'); m.textContent = t || ''; m.className = 'olmsg' + (b ? ' b' : ''); };
@@ -304,15 +304,26 @@ window.__OS_SUPA = true;
       w.querySelector('#olM').onsubmit = async e => {
         e.preventDefault(); mail = w.querySelector('#olE').value.trim().toLowerCase();
         const bt = e.target.querySelector('button'); bt.disabled = true;
-        const { error } = await sb.auth.signInWithOtp({ email: mail, options: { shouldCreateUser: false } });
-        bt.disabled = false;
-        if (error) return msg(/not found|not allowed|signups/i.test(error.message) ? 'Dit adres heeft geen toegang. Vraag Alexander of Otto om een uitnodiging.' : error.message, true);
+        bt.textContent = 'Code wordt verstuurd…';
+        let r = null;
+        try {
+          const res = await fetch(SB_URL + '/functions/v1/os-uitnodiging', { method: 'POST', headers: { 'content-type': 'application/json', apikey: SB_KEY }, body: JSON.stringify({ action: 'code', email: mail }) });
+          r = await res.json().catch(() => null);
+        } catch (er) { r = null; }
+        if (!r) { // server niet bereikbaar: val terug op de gewone code van Supabase
+          const { error } = await sb.auth.signInWithOtp({ email: mail, options: { shouldCreateUser: false } });
+          r = error ? { ok: false, fout: /not found|not allowed|signups/i.test(error.message) ? 'Dit adres heeft geen toegang. Gebruik het adres waarop je de uitnodiging kreeg.' : error.message } : { ok: true };
+        }
+        bt.disabled = false; bt.textContent = 'Stuur code';
+        if (!r.ok && !r.wacht) return msg(r.fout || 'Er ging iets mis. Probeer het opnieuw.', true);
         w.querySelector('#olM').hidden = true; w.querySelector('#olC').hidden = false; w.querySelector('#olK').focus();
-        msg('Code verstuurd naar ' + mail + '. Check ook je spam.');
+        msg(r && r.wacht ? r.fout : 'Code verstuurd naar ' + mail + '. Hij komt binnen van Salar Azimi. Check ook je spam.');
       };
+      w.querySelector('#olT').onclick = () => { w.querySelector('#olC').hidden = true; w.querySelector('#olM').hidden = false; w.querySelector('#olK').value = ''; msg(''); w.querySelector('#olE').focus(); };
       w.querySelector('#olC').onsubmit = async e => {
         e.preventDefault(); const code = w.querySelector('#olK').value.replace(/\D/g, '');
-        for (const type of ['email', 'magiclink', 'invite', 'signup']) {
+        if (code.length < 6) return msg('Vul de code uit je mail in.', true);
+        for (const type of ['email', 'magiclink']) {
           const { error } = await sb.auth.verifyOtp({ email: mail, token: code, type });
           if (!error) { w.remove(); return done(); }
         }
