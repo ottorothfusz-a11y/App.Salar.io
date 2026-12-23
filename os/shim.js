@@ -452,7 +452,7 @@ window.__OS_SUPA = true;
       for (const el of document.body.children) {
         if (el === dock || el.id === 'osTestBalk' || el.tagName === 'SCRIPT' || el.tagName === 'STYLE') continue;
         const cs = getComputedStyle(el);
-        if (cs.position !== 'fixed' || cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0) continue;
+        if (cs.position !== 'fixed' || cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < .05 || cs.pointerEvents === 'none') continue;
         const r = el.getBoundingClientRect();
         if (r.width >= vw * .9 && r.height >= vh * .85) return true;
       }
