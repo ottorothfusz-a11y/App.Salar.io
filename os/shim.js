@@ -32,7 +32,20 @@ window.__OS_SUPA = true;
       async ready() {
         // Bij een drukke database kan de eerste poging mislukken: een paar keer opnieuw proberen
         // voordat iemand het inlogscherm krijgt.
-        const opgeslagen = () => { try { return Object.keys(localStorage).some(k => /^sb-.*-auth-token$/.test(k)); } catch (e) { return false; } };
+        const opgeslagen = () => { try { return Object.keys(localStorage).some(k => k === 'os-auth' || /^sb-.*-auth-token$/.test(k)); } catch (e) { return false; } };
+        // Knop "Direct inloggen" uit de uitnodigingsmail: ?inlog=<sleutel> eenmalig inwisselen voor een sessie.
+        try {
+          const u = new URL(location.href), h = u.searchParams.get('inlog');
+          if (h) {
+            u.searchParams.delete('inlog'); history.replaceState(null, '', u.pathname + (u.search || '') + u.hash);
+            const { error: ve } = await sb.auth.verifyOtp({ token_hash: h, type: 'magiclink' });
+            if (ve) window.__OS_INLOG_FOUT__ = 'De inloglink is al gebruikt of verlopen. Vul je e-mailadres in, dan krijg je een code.';
+          } else if (u.searchParams.get('uitnodiging')) {
+            const w = u.searchParams.get('uitnodiging');
+            window.__OS_INLOG_FOUT__ = w === 'verlopen' ? 'Je uitnodigingslink is verlopen. Vul je e-mailadres in, dan krijg je een code.' : w === 'geen-toegang' ? 'Deze uitnodiging is niet meer actief. Vraag Alexander om je opnieuw uit te nodigen.' : 'De inloglink werkte niet. Vul je e-mailadres in, dan krijg je een code.';
+            u.searchParams.delete('uitnodiging'); u.searchParams.delete('e'); history.replaceState(null, '', u.pathname + (u.search || '') + u.hash);
+          }
+        } catch (e) { console.warn('inlog', e); }
         for (let poging = 0; poging < 4; poging++) {
           const { data, error } = await sb.auth.getSession();
           session = data && data.session;
@@ -320,11 +333,15 @@ window.__OS_SUPA = true;
         try { await navigator.serviceWorker.register('/os/sw.js', { scope: '/os' }); await navigator.serviceWorker.ready; } catch (e) { console.warn('sw', e); }
       }
       let melding = '';
-      for (;;) {
+      for (let eerste = true;; eerste = false) {
         let ok = false;
         try { ok = await B.ready(); } catch (e) { melding = 'Er ging iets mis bij het laden van je account.'; console.error(e); }
-        if (ok && B.lid() && B.lid().actief !== false) break;
+        if (ok && B.lid() && B.lid().actief !== false) {
+          if (B.lid().rol === 'deelnemer' && location.hash !== '#deelnemer') { location.hash = 'deelnemer'; location.reload(); await new Promise(() => {}); }
+          break;
+        }
         if (ok) { melding = 'Je bent ingelogd, maar dit account heeft (nog) geen toegang tot het OS. Vraag Alexander of Otto om je toe te voegen.'; await B.sb.auth.signOut(); }
+        if (eerste && window.__OS_INLOG_FOUT__) { melding = melding || window.__OS_INLOG_FOUT__; window.__OS_INLOG_FOUT__ = ''; }
         await loginScreen(B.sb, melding);
         melding = '';
       }
@@ -340,6 +357,16 @@ window.__OS_SUPA = true;
   }
 
   /* ------------------------------------------------------------ toegangsbeheer (eigenaar) */
+  async function uCall(B, body) {
+    try {
+      const { data } = await B.sb.auth.getSession();
+      const t = data && data.session && data.session.access_token;
+      if (!t) return { ok: false, fout: 'Niet ingelogd' };
+      const r = await fetch(SB_URL + '/functions/v1/os-uitnodiging', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + t, apikey: SB_KEY }, body: JSON.stringify(body) });
+      const j = await r.json().catch(() => null);
+      return j || { ok: false, fout: 'Server gaf geen antwoord (' + r.status + ')' };
+    } catch (e) { return { ok: false, fout: 'Server niet bereikbaar' }; }
+  }
   function toegangKnop(B) {
     if (!B.sb || !B.lid() || B.lid().rol !== 'eigenaar') return;
     const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -353,28 +380,38 @@ window.__OS_SUPA = true;
       const teken = async (melding) => {
         const { data, error } = await B.sb.rpc('os_leden_lijst');
         const rij = l => `<tr><td style="padding:8px 6px"><b>${esc(l.naam || '')}</b><div style="color:#A3A3AC;font-size:12.5px">${esc(l.email)}${l.account ? '' : ' · nog niet ingelogd'}</div></td>
-          <td style="padding:8px 6px"><select data-rol="${esc(l.email)}" style="background:#0B0B0D;color:#F2F2F4;border:1px solid #26262C;border-radius:8px;padding:5px">${['eigenaar', 'editor', 'lid'].map(r => `<option ${r === l.rol ? 'selected' : ''}>${r}</option>`).join('')}</select></td>
-          <td style="padding:8px 6px"><button data-aan="${esc(l.email)}" data-v="${l.actief ? 0 : 1}" style="background:none;border:1px solid #26262C;border-radius:8px;color:${l.actief ? '#d03b3b' : '#F2F2F4'};padding:5px 9px;cursor:pointer">${l.actief ? 'Uitzetten' : 'Aanzetten'}</button></td></tr>`;
+          <td style="padding:8px 6px"><select data-rol="${esc(l.email)}" style="background:#0B0B0D;color:#F2F2F4;border:1px solid #26262C;border-radius:8px;padding:5px">${['eigenaar', 'editor', 'lid', 'deelnemer'].map(r => `<option ${r === l.rol ? 'selected' : ''}>${r}</option>`).join('')}</select></td>
+          <td style="padding:8px 6px;white-space:nowrap">${l.actief ? `<button data-mail="${esc(l.email)}" title="Stuur de uitnodiging met de knop Direct inloggen opnieuw" style="background:none;border:1px solid #26262C;border-radius:8px;color:#C9A24A;padding:5px 9px;cursor:pointer;margin-right:6px">Mail</button>` : ''}<button data-aan="${esc(l.email)}" data-v="${l.actief ? 0 : 1}" style="background:none;border:1px solid #26262C;border-radius:8px;color:${l.actief ? '#d03b3b' : '#F2F2F4'};padding:5px 9px;cursor:pointer">${l.actief ? 'Uitzetten' : 'Aanzetten'}</button></td></tr>`;
         w.innerHTML = `<div style="width:min(640px,100%);max-height:90vh;overflow:auto;background:#131316;border:1px solid #26262C;border-radius:14px;padding:20px;color:#F2F2F4">
           <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-size:18px">Toegang tot het OS</h2><button data-dicht style="background:none;border:0;color:#A3A3AC;font-size:18px;cursor:pointer">✕</button></div>
-          <p style="color:#A3A3AC;margin:6px 0 14px;font-size:13px">Eigenaar: alles. Editor: alles behalve de wachtwoordkluis. Lid: alleen eigen gegevens (deelnemers, setters).</p>
+          <p style="color:#A3A3AC;margin:6px 0 14px;font-size:13px">Eigenaar: alles. Editor: alles behalve de wachtwoordkluis. Lid: teamportaal (setters). Deelnemer: alleen het eigen deelnemersportaal (klanten). Bij uitnodigen gaat er automatisch een mail met de knop Direct inloggen.</p>
           ${error ? `<p style="color:#d03b3b">${esc(error.message)}</p>` : `<table style="width:100%;border-collapse:collapse">${(data || []).map(rij).join('')}</table>`}
           <form id="osNieuw" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px">
             <input name="naam" placeholder="Naam" style="flex:1 1 140px;background:#0B0B0D;border:1px solid #26262C;border-radius:10px;padding:9px;color:#F2F2F4">
             <input name="email" type="email" placeholder="E-mailadres" required style="flex:2 1 200px;background:#0B0B0D;border:1px solid #26262C;border-radius:10px;padding:9px;color:#F2F2F4">
-            <select name="rol" style="background:#0B0B0D;border:1px solid #26262C;border-radius:10px;padding:9px;color:#F2F2F4"><option>editor</option><option>lid</option><option>eigenaar</option></select>
+            <select name="rol" style="background:#0B0B0D;border:1px solid #26262C;border-radius:10px;padding:9px;color:#F2F2F4"><option>deelnemer</option><option>lid</option><option>editor</option><option>eigenaar</option></select>
             <button style="background:#C9A24A;color:#1B1B1B;border:0;border-radius:10px;padding:0 14px;font-weight:650;cursor:pointer">Uitnodigen</button></form>
+          <div style="margin-top:10px"><button data-test style="background:none;border:1px solid #26262C;border-radius:10px;color:#F2F2F4;padding:7px 12px;cursor:pointer;font-size:13px">Testmail naar mij</button> <span style="color:#A3A3AC;font-size:12.5px">zo ziet de uitnodiging eruit, met een werkende inlogknop</span></div>
           <p style="min-height:18px;margin:10px 0 0;font-size:13px;color:#A3A3AC">${esc(melding || '')}</p></div>`;
         w.querySelector('[data-dicht]').onclick = () => w.remove();
         const zet = async (l, wijz) => { const { data: r, error: e } = await B.sb.rpc('os_lid_zet', { p_email: l.email, p_naam: l.naam, p_rol: wijz.rol || l.rol, p_actief: wijz.actief == null ? l.actief : wijz.actief }); teken(e ? e.message : (r && r.ok ? 'Bijgewerkt.' : (r && r.reden) || 'Niet gelukt.')); };
         w.querySelectorAll('[data-rol]').forEach(s => s.onchange = () => zet((data || []).find(x => x.email === s.dataset.rol), { rol: s.value }));
         w.querySelectorAll('[data-aan]').forEach(b => b.onclick = () => zet((data || []).find(x => x.email === b.dataset.aan), { actief: b.dataset.v === '1' }));
+        w.querySelectorAll('[data-mail]').forEach(b => b.onclick = async () => {
+          b.disabled = true; b.textContent = '…';
+          const r = await uCall(B, { action: 'uitnodig', email: b.dataset.mail, alleenMail: true });
+          teken(r.ok ? 'Uitnodiging opnieuw gestuurd naar ' + b.dataset.mail + '.' : 'Mail ging niet weg: ' + r.fout);
+        });
+        w.querySelector('[data-test]').onclick = async e => {
+          e.target.disabled = true; e.target.textContent = 'Versturen…';
+          const r = await uCall(B, { action: 'test', rol: w.querySelector('#osNieuw').rol.value });
+          teken(r.ok ? 'Testmail gestuurd naar ' + r.naar + '. Check je inbox (en eventueel spam).' : 'Testmail ging niet weg: ' + r.fout);
+        };
         w.querySelector('#osNieuw').onsubmit = async e => {
           e.preventDefault(); const f = e.target; const email = f.email.value.trim().toLowerCase();
-          const { data: r, error: er } = await B.sb.rpc('os_lid_zet', { p_email: email, p_naam: f.naam.value, p_rol: f.rol.value, p_actief: true });
-          if (er || !r || !r.ok) return teken(er ? er.message : (r && r.reden) || 'Niet gelukt.');
-          const { error: me } = await B.sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: location.origin + '/os' } });
-          teken(me ? 'Toegevoegd, maar de uitnodigingsmail ging niet weg: ' + me.message : 'Toegevoegd. ' + email + ' krijgt een mail met een inlogcode.');
+          const knop = f.querySelector('button'); knop.disabled = true; knop.textContent = 'Bezig…';
+          const r = await uCall(B, { action: 'uitnodig', email, naam: f.naam.value.trim(), rol: f.rol.value });
+          teken(r.ok ? 'Uitgenodigd. ' + email + ' krijgt nu een mail met de knop Direct inloggen.' : 'Niet gelukt: ' + r.fout);
         };
       };
       document.body.appendChild(w); teken('');
