@@ -1037,7 +1037,7 @@ window.__OS_SUPA = true;
           if (rol && rol !== 'deelnemer' && rol !== 'lid' && w === 'analyse') { if (document.readyState === 'complete' && n > 6) { clearInterval(t); open('analyse', {}, null); } return; }
           if (!P || !P.me || !P.me.ok || !P.me.ok.r) return;
           clearInterval(t);
-          setTimeout(() => { try { if (window.OS_START_FORM) window.OS_START_FORM(); else if (window.prtOpenForm) window.prtOpenForm(w); } catch (e) { console.warn('formulier', e); } }, 600);
+          setTimeout(() => { try { if (w === 'analyse') { if (window.OS_START_FORM) window.OS_START_FORM(); else if (window.prtOpenForm) window.prtOpenForm('analyse'); } else if (/^fb_/.test(w) && window.prtOpenForm) window.prtOpenForm(w, { evId: w.slice(3) }); } catch (e) { console.warn('formulier', e); } }, 600);
         }, 500);
       }
     } catch (e) { }
