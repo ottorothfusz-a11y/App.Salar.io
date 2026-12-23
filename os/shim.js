@@ -26,13 +26,26 @@ window.__OS_SUPA = true;
     let session = null, lid = null;
     const listeners = new Set();
     let channel = null;
+    let rtOk = false, rtSeen = false; // Realtime-verbinding gezond?
     const B = {
       sb,
       async ready() {
-        const { data } = await sb.auth.getSession();
-        session = data.session;
+        // Bij een drukke database kan de eerste poging mislukken: een paar keer opnieuw proberen
+        // voordat iemand het inlogscherm krijgt.
+        const opgeslagen = () => { try { return Object.keys(localStorage).some(k => /^sb-.*-auth-token$/.test(k)); } catch (e) { return false; } };
+        for (let poging = 0; poging < 4; poging++) {
+          const { data, error } = await sb.auth.getSession();
+          session = data && data.session;
+          if (session || !opgeslagen() || (error && !/fetch|network|timeout|50\d|52\d/i.test(String(error.message || error.status || '')))) break;
+          await new Promise(r => setTimeout(r, 1500 * (poging + 1)));
+        }
         if (!session) return false;
-        const { data: rows, error } = await sb.rpc('os_ik');
+        let rows = null, error = null;
+        for (let poging = 0; poging < 4; poging++) {
+          ({ data: rows, error } = await sb.rpc('os_ik'));
+          if (!error) break;
+          await new Promise(r => setTimeout(r, 1500 * (poging + 1)));
+        }
         if (error) throw error;
         lid = rows || null;
         sb.auth.onAuthStateChange((_e, s) => { session = s; sendToken(); });
@@ -71,6 +84,7 @@ window.__OS_SUPA = true;
         const { error } = await sb.from('os_docs').delete().eq('col', col).eq('id', id);
         if (error) throw error;
       },
+      rtOk: () => rtOk,
       watch(cb) {
         listeners.add(cb);
         if (!channel) {
@@ -79,7 +93,11 @@ window.__OS_SUPA = true;
               const row = p.new && p.new.col ? p.new : p.old;
               if (row && row.col) listeners.forEach(f => { try { f(row.col, row.id) } catch (e) { console.error(e) } });
             })
-            .subscribe();
+            .subscribe(st => {
+              const was = rtOk; rtOk = st === 'SUBSCRIBED';
+              if (rtOk && !was && rtSeen) listeners.forEach(f => { try { f('*', null) } catch (e) { console.error(e) } }); // weer verbonden: één keer bijlezen
+              if (rtOk) rtSeen = true;
+            });
         }
         return () => listeners.delete(cb);
       },
@@ -124,10 +142,18 @@ window.__OS_SUPA = true;
       timer = null; const cols = pending; pending = new Set();
       subs.forEach(s => { if (cols.has(s.col) || cols.has(s.col + '/' + s.id)) refresh(s); });
     };
-    const touch = (col, id) => { pending.add(col); if (id) pending.add(col + '/' + id); if (!timer) timer = setTimeout(flush, 120); };
+    const touch = (col, id) => { if (col === '*') { subs.forEach(refresh); return; } pending.add(col); if (id) pending.add(col + '/' + id); if (!timer) timer = setTimeout(flush, 120); };
     B.watch(touch);
-    // vangnet als Realtime even wegvalt: elke 45 s alles wat open staat opnieuw lezen
-    setInterval(() => { if (document.visibilityState === 'visible') subs.forEach(refresh); }, 45000);
+    // Vangnet: werkt Realtime, dan komen wijzigingen vanzelf binnen en lezen we maar elke 10 minuten alles bij.
+    // Valt Realtime weg, dan elke 60 s. Alleen als het scherm zichtbaar is (spaart de database).
+    let laatst = Date.now();
+    setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
+      const wacht = (B.rtOk && B.rtOk()) ? 600000 : 60000;
+      if (Date.now() - laatst < wacht) return;
+      laatst = Date.now(); subs.forEach(refresh);
+    }, 15000);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - laatst > 120000) { laatst = Date.now(); subs.forEach(refresh); } });
 
     async function refresh(s) {
       try {
