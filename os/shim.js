@@ -426,7 +426,7 @@ window.__OS_SUPA = true;
           const mis = (r.rapport || []).filter(x => !x.ok);
           const acties = r.status === 'test'
             ? `<a href="/os?versie=${esc(r.id)}" target="_blank" rel="noopener" style="${btn(0)};text-decoration:none;display:inline-block">Bekijk test</a>`
-              + (eigen ? `<span title="Een andere eigenaar keurt goed" style="${btn(0)};opacity:.5;cursor:default">Wacht op goedkeuring</span>` : `<button data-live="${esc(r.id)}" style="${btn(1)}">Live zetten</button>`)
+              + (eigen ? `<span title="Zijn alle controles groen, dan gaat hij 3 minuten na uploaden vanzelf live. Anders keurt een andere eigenaar goed." style="${btn(0)};opacity:.6;cursor:default">${mis.length ? 'Wacht op goedkeuring' : 'Gaat vanzelf live (± 3–5 min)'}</span>` : `<button data-live="${esc(r.id)}" style="${btn(1)}">Live zetten</button>`)
               + `<button data-weg="${esc(r.id)}" style="${btn(0)}">Afwijzen</button>`
             : r.status === 'oud' && r.live_at ? `<button data-live="${esc(r.id)}" style="${btn(0)}">Terugzetten</button>` : '';
           return `<div style="padding:12px 14px;border-radius:16px;background:${r.status === 'live' ? 'rgba(48,164,108,.08)' : 'rgba(0,0,0,.03)'};margin-top:8px">
@@ -440,7 +440,7 @@ window.__OS_SUPA = true;
         };
         w.innerHTML = `<div style="width:min(640px,100%);max-height:90vh;overflow:auto;background:rgba(255,255,255,.92);border-radius:22px;padding:22px;color:#1D1D1F;box-shadow:0 20px 60px -20px rgba(31,122,224,.35)">
           <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-size:19px">Versies van het OS</h2><button data-dicht style="background:none;border:0;color:#6E6E73;font-size:18px;cursor:pointer">✕</button></div>
-          <p style="color:#6E6E73;font-size:13px;line-height:1.5;margin:8px 0 14px">Upload een nieuwe versie (de <b>index.html</b> uit de export). Hij komt eerst als <b>test</b> klaar, met dezelfde echte data. Een andere eigenaar zet hem live. Inloggen, rechten en beveiliging blijven altijd van de server.</p>
+          <p style="color:#6E6E73;font-size:13px;line-height:1.5;margin:8px 0 14px">Upload een nieuwe versie (de <b>index.html</b> uit de export). Hij komt eerst als <b>test</b> klaar, met dezelfde echte data. Zijn alle controles groen, dan gaat hij na ± 3 minuten <b>vanzelf live</b> (afwijzen kan tot dan). Is er iets niet groen, dan zet een andere eigenaar hem live. Inloggen, rechten en beveiliging blijven altijd van de server.</p>
           <label data-drop style="display:block;border:1.5px dashed rgba(31,122,224,.45);border-radius:16px;padding:18px;text-align:center;cursor:pointer;background:rgba(31,122,224,.04)">
             <input type="file" accept=".html,text/html" style="display:none" data-file>
             <b data-fnaam>Kies of sleep index.html hierheen</b><div style="color:#6E6E73;font-size:12.5px;margin-top:4px">Alleen het OS-bestand, max 12 MB</div>
