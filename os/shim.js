@@ -768,24 +768,26 @@ window.__OS_SUPA = true;
 #osTf .tf-brand span{color:rgba(255,255,255,.5);font-weight:500}
 #osTf .tf-x{all:unset;cursor:pointer;font-size:13px;color:rgba(255,255,255,.65);padding:8px 12px;border-radius:999px;background:rgba(255,255,255,.06)}
 #osTf .tf-x:hover{color:#fff;background:rgba(255,255,255,.12)}
-#osTf .tf-main{position:absolute;inset:0;display:flex;align-items:center;padding:90px 8vw 90px;z-index:2;overflow-y:auto}
-#osTf .tf-card{width:min(620px,100%);margin-left:max(0px,calc(18vw - 120px))}
+#osTf .tf-main{position:absolute;inset:0;display:flex;flex-direction:column;padding:84px 8vw 84px;z-index:2;overflow-y:auto;overscroll-behavior:contain}
+#osTf .tf-card{width:min(640px,100%);margin:auto 0 auto max(0px,calc(18vw - 120px))}
 #osTf .tf-card.in{animation:tfUp .5s cubic-bezier(.2,.8,.2,1)} #osTf .tf-card.terug{animation:tfDown .5s cubic-bezier(.2,.8,.2,1)}
 @keyframes tfUp{from{opacity:0;transform:translateY(36px)}to{opacity:1;transform:none}}
 @keyframes tfDown{from{opacity:0;transform:translateY(-36px)}to{opacity:1;transform:none}}
 #osTf .tf-sec{font-size:11.5px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#d9b469;margin-bottom:16px}
 #osTf .tf-nr{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:#d9b469;margin-bottom:8px}
+#osTf h1,#osTf h2{color:#fff}
 #osTf h1{font:700 clamp(30px,4.2vw,46px)/1.06 -apple-system,BlinkMacSystemFont,"SF Pro Display",Inter,sans-serif;letter-spacing:-.03em;margin:0 0 14px}
 #osTf h2{font:650 clamp(22px,2.6vw,30px)/1.22 -apple-system,BlinkMacSystemFont,"SF Pro Display",Inter,sans-serif;letter-spacing:-.02em;margin:0 0 22px}
 #osTf h2 i{color:#d9b469;font-style:normal;margin-left:4px}
-#osTf .tf-p{color:rgba(255,255,255,.66);font-size:16.5px;margin:0 0 26px;max-width:520px}
+#osTf .tf-p{color:rgba(255,255,255,.72);font-size:16.5px;margin:0 0 26px;max-width:520px}
 #osTf .tf-in{width:100%;background:transparent;border:0;border-bottom:1.5px solid rgba(255,255,255,.22);color:#fff;font:400 clamp(20px,2.2vw,26px)/1.35 inherit;padding:8px 0 10px;outline:none;transition:border-color .2s;resize:none;border-radius:0}
 #osTf .tf-in::placeholder{color:rgba(255,255,255,.3)}
 #osTf .tf-in:focus{border-bottom-color:#d9b469}
 #osTf textarea.tf-in{min-height:52px;max-height:40vh}
 #osTf input[type=date].tf-in{color-scheme:dark;max-width:320px}
 #osTf .tf-opts{display:flex;flex-direction:column;gap:8px;max-width:520px}
-#osTf .tf-opts.veel{display:grid;grid-template-columns:1fr 1fr;max-width:640px}
+#osTf .tf-opts.veel{display:grid;grid-template-columns:1fr 1fr;max-width:640px;gap:6px}
+#osTf .tf-opts.veel .tf-opt{padding:8px 12px;font-size:14.5px}
 #osTf .tf-opt{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:10px;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);font-size:15.5px;color:#f5f5f7;transition:background .15s,box-shadow .15s,transform .1s;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 #osTf .tf-opt:hover{background:rgba(255,255,255,.1)}
 #osTf .tf-opt:active{transform:scale(.99)}
@@ -815,15 +817,16 @@ window.__OS_SUPA = true;
 #osTf .tf-nav button{all:unset;cursor:pointer;width:36px;height:32px;display:grid;place-items:center;border-radius:8px;background:rgba(255,255,255,.08);color:#fff}
 #osTf .tf-nav button:hover{background:rgba(255,255,255,.16)}
 #osTf .tf-nav button[disabled]{opacity:.3;pointer-events:none}
-#osTf .tf-voorbeeld{position:absolute;top:62px;left:50%;transform:translateX(-50%);z-index:4;font-size:12px;font-weight:600;color:#16120a;background:#d9b469;padding:5px 12px;border-radius:999px}
+#osTf .tf-voorbeeld{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);z-index:4;font-size:12px;font-weight:600;color:#16120a;background:#d9b469;padding:5px 12px;border-radius:999px}
 #osTf .tf-check{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:rgba(217,180,105,.16);box-shadow:inset 0 0 0 1.5px #d9b469;color:#d9b469;margin-bottom:22px}
 #osTf .tf-meta{display:flex;gap:18px;flex-wrap:wrap;margin:-8px 0 28px;color:rgba(255,255,255,.55);font-size:13.5px}
 #osTf .tf-meta b{color:#fff;font-weight:600}
 @media (max-width:760px){
  #osTf .tf-bg{background-position:center 20%}
  #osTf .tf-shade{background:linear-gradient(180deg,rgba(11,11,12,.55) 0%,rgba(11,11,12,.88) 34%,rgba(11,11,12,.97) 60%)}
- #osTf .tf-main{align-items:flex-end;padding:84px 22px 92px}
- #osTf .tf-card{margin-left:0}
+ #osTf .tf-main{padding:76px 22px 84px}
+ #osTf .tf-voorbeeld{bottom:auto;top:56px}
+ #osTf .tf-card{margin:auto 0 0}
  #osTf .tf-hd{padding:14px 18px}#osTf .tf-ft{padding:14px 18px}
  #osTf .tf-opts.veel{grid-template-columns:1fr}
  #osTf .tf-scale button{width:calc(20% - 5px);height:48px}
@@ -935,7 +938,8 @@ window.__OS_SUPA = true;
           <div class="tf-acts"><button class="tf-ok" data-a="volgende">${T.done ? 'Volgende' : 'OK'} ${vink(15)}</button>${!T.done ? `<span class="tf-hint enter">${q.type === 'lang' ? 'druk op <b>Enter ↵</b> · Shift + Enter voor een nieuwe regel' : tekst ? 'druk op <b>Enter ↵</b>' : (q.type === 'keuze' || q.type === 'meer') ? 'of druk op de letter' : ''}</span>` : ''}</div>`;
       }
       const main = el.querySelector('.tf-main');
-      main.innerHTML = `${vb}<div class="tf-card ${richting}">${body}</div>`;
+      main.innerHTML = `<div class="tf-card ${richting}">${body}</div>`;
+      let vbe = el.querySelector('.tf-voorbeeld'); if (vb && !vbe) el.insertAdjacentHTML('beforeend', vb);
       main.scrollTop = 0;
       el.querySelector('.tf-ft').innerHTML = `<span>${T.i >= 0 && T.i < n ? `${T.i + 1} van ${n}` : T.i < 0 ? `${n} vragen` : 'Klaar'}</span><div class="tf-nav"><button data-a="vorige" aria-label="Vorige vraag" ${T.i <= (T.key === 'analyse' && !T.done ? -1 : 0) ? 'disabled' : ''}>${chev('up')}</button><button data-a="volgende" aria-label="Volgende vraag" ${T.i >= n ? 'disabled' : ''}>${chev('down')}</button></div>`;
       const f = main.querySelector('[data-anders]') || main.querySelector('[data-in]');
@@ -960,7 +964,7 @@ window.__OS_SUPA = true;
       const nieuw = Math.max(min, Math.min(n, T.i + d));
       if (T.done && T.i >= n - 1 && d > 0) { T.i = n; richting = 'in'; teken(); return; }
       if (nieuw === T.i) return;
-      richting = d > 0 ? 'in' : 'terug'; T.i = nieuw; teken();
+      richting = d > 0 ? 'in' : 'terug'; T.i = nieuw; T.msg = ''; teken();
     }
     async function verstuur() {
       const bad = T.qs.findIndex(q => fout(q, T.a[q.id]));
