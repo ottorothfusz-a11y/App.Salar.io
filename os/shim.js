@@ -337,6 +337,7 @@ window.__OS_SUPA = true;
         let ok = false;
         try { ok = await B.ready(); } catch (e) { melding = 'Er ging iets mis bij het laden van je account.'; console.error(e); }
         if (ok && B.lid() && B.lid().actief !== false) {
+          window.__OS_ROL = B.lid().rol;
           if (B.lid().rol === 'deelnemer' && location.hash !== '#deelnemer') { location.hash = 'deelnemer'; location.reload(); await new Promise(() => {}); }
           break;
         }
@@ -693,3 +694,347 @@ window.__OS_SUPA = true;
   // uitloggen vanuit de console of een knop: osLogout()
   window.osLogout = async () => { const R = await boot(); if (R.B.sb) await R.B.sb.auth.signOut(); location.reload(); };
 })();
+
+  /* ============================================================ formulieren in Typeform-stijl
+     De Persoonlijke en zakelijke analyse (1-op-1 de vragen uit de Google Form), de feedback en de maandupdate.
+     Eén vraag per scherm, in de stijl van de Infoscale-intake. Opslaan gaat via de eigen functies van het OS
+     (prtSave → prtResp/<uid>), dus alles komt op precies dezelfde plek in de CRM, de Formulieren en het Portaal Salar. */
+  (function () {
+    const vandaag = new Date(); vandaag.setHours(0, 0, 0, 0);
+    // Event-opties uit de Google Form; data die al voorbij zijn vallen vanzelf weg.
+    const EVENTS = [
+      'Azimi Netwerk event (Azimi Transformatie Mastermind) 28/11/2026',
+      'Azimi Netwerk event (Azimi Transformatie Mastermind) 16/01/2027',
+      'Azimi Netwerk event (Azimi Transformatie Mastermind) 20/02/2027',
+      'Strategische Mastermind Marrakech 21 t/m 25 januari 2027',
+      'Diamond Business Club', 'Inner Circle Club', '1:1 consultancy gesprek (60 minuten)'
+    ].filter(o => { const m = /(\d{2})\/(\d{2})\/(\d{4})/.exec(o); return !m || new Date(+m[3], +m[2] - 1, +m[1]) >= vandaag; });
+    // [id, vraag, type, verplicht, opties, max]  ·  ids gelijk aan de bestaande, zodat eerdere antwoorden blijven staan.
+    window.OS_AQ = [
+      ['Over jou', [['naam', 'Naam en voornaam', 'kort', 1], ['bedrijf', 'Bedrijfsnaam', 'kort', 0], ['datum', 'Datum van vandaag invullen', 'datum', 1],
+        ['leeftijd', 'Leeftijd', 'kort', 1], ['event', 'Voor welk event heeft u zich aangemeld?', 'keuze', 1, EVENTS]]],
+      ['Huidige persoonlijke situatie', [['p1', 'Hoe ziet je leven buiten je bedrijf eruit op dit moment?', 'lang', 1], ['p2', 'Wat geeft jou het meeste energie buiten werk?', 'lang', 1],
+        ['p3', 'Hoe ziet jouw ideale leven eruit als geld geen rol zou spelen?', 'lang', 1], ['p4', 'Hoe combineer je ondernemerschap met relaties, familie of persoonlijke tijd?', 'lang', 1]]],
+      ['Persoonlijkheid & mindset', [['m1', 'Hoe reageren mensen meestal op jouw persoonlijkheid wanneer ze je voor het eerst ontmoeten?', 'lang', 1],
+        ['m2', 'Wat is een ervaring uit je verleden die jou sterk heeft gevormd als persoon?', 'lang', 1],
+        ['m3', 'Wat zijn volgens jou je drie sterkste eigenschappen als ondernemer?', 'meer', 1, ['Creatief denken en kansen zien', 'Mensen inspireren en meenemen in ideeën', 'Groot denken en nieuwe markten spotten', 'Sterk in analyse en strategie', 'Lange termijn plannen maken', 'Complexe problemen structureren', 'Discipline en consistentie', 'Snel uitvoeren van ideeën', 'Sterke focus op resultaat', 'Sterk in relaties bouwen', 'Mensen verbinden', 'Deals en samenwerkingen creëren', 'Snel leren', 'Feedback accepteren', 'Continu verbeteren', 'Anders'], 3],
+        ['m4', 'Wat is een persoonlijke zwakte waar je bewust aan probeert te werken?', 'lang', 1]]],
+      ['Basis vragen over je business', [['b1', 'Wat beschrijft jou als ondernemer het beste?', 'keuze', 1, ['Visionair / ideeënmachine', 'Builder / uitvoerder', 'Strategist', 'Netwerker']],
+        ['b2', 'Hoe ziet een typische werkweek er voor jou uit?', 'lang', 1],
+        ['b3', 'Hoe lang onderneem je al?', 'keuze', 0, ['< 1 jaar', '1–3 jaar', '3–7 jaar', '7–10 jaar', '10–15 jaar', '15–20 jaar', '20–25 jaar', '25–30 jaar', '30–35 jaar', '35 jaar+']],
+        ['b4', 'Wat is je core business?', 'kort', 1], ['b5', 'Heb je nevenactiviteiten of nevensectoren? Zo ja, welke?', 'lang', 1],
+        ['b6', 'Ben je daarnaast van plan een andere of nieuwe sector te betreden? Zo ja, welke?', 'kort', 1],
+        ['b7', 'In welke omzetfase zit je momenteel (alles bij elkaar opgeteld)?', 'keuze', 1, ['Omzet onder €10.000 per jaar', 'Omzet tussen €10.000 – €50.000 per jaar', 'Omzet tussen €50.000 – €100.000 per jaar', 'Omzet tussen €100.000 – €250.000 per jaar', 'Omzet tussen €250.000 – €500.000 per jaar', 'Omzet tussen €500.000 – €1.000.000 per jaar', 'Omzet tussen €1.000.000 – €5.000.000 per jaar', 'Omzet tussen €5.000.000 – €10.000.000 per jaar', 'Omzet tussen €10.000.000 – €25.000.000 per jaar', 'Omzet tussen €25.000.000 – €50.000.000 per jaar', 'Omzet boven €50.000.000 per jaar']],
+        ['b8', 'Exacte omzet cijfer 2025', 'kort', 1], ['b9', 'Exacte winst cijfer 2025', 'kort', 1],
+        ['b10', 'Wat is momenteel het saldo van je rekening(en), zowel privé als zakelijk?', 'lang', 1],
+        ['b11', 'Welk bedrag zou u binnen een jaar graag op uw rekening willen hebben?', 'lang', 1],
+        ['b12', 'Wat is momenteel je grootste bottleneck in je business?', 'lang', 1], ['b13', 'Waar wil je met je bedrijf staan over 12 maanden?', 'lang', 1]]],
+      ['Lifestyle & privé situatie', [['l1', 'Hoe belangrijk is vrijheid in je leven?', 'schaal', 1, [1, 10]], ['l2', 'Wat doe je het liefst buiten je business?', 'kort', 1]]],
+      ['Persoonlijkheid & beslissingen', [['d1', 'Hoe neem jij meestal belangrijke beslissingen in je business?', 'keuze', 1, ['Snel op gevoel', 'Data / analyse', 'Advies van anderen', 'Eerst uitgebreid onderzoek']],
+        ['d2', 'Waar krijg je het meeste energie van in je business?', 'lang', 1], ['d3', 'Wat motiveert jou het meest om te blijven groeien?', 'lang', 1],
+        ['d4', 'Wat betekent succes voor jou persoonlijk?', 'lang', 1], ['d5', 'Wanneer voel je dat een samenwerking echt goed voelt voor jou?', 'lang', 1],
+        ['d6', 'Wat moet iemand absoluut begrijpen over jou om goed met je samen te werken?', 'lang', 1]]],
+      ['Investerings mindset', [['i1', 'Hoeveel investeer je gemiddeld per jaar in coaching / groei / business development?', 'keuze', 1, ['–€5000', '€5000 – €20k', '€20000 – €50k', '€50K – €100K', '€100.000 – €250.000', '€250.000+']],
+        ['i2', 'Welke investering in je groei voelt momenteel realistisch voor jou als de juiste kans zich voordoet?', 'keuze', 1, ['Tot €500', '€500 – €2.000', '€2.000 – €5.000', '€5.000 – €10.000', '€10.000 – €25.000', '€25.000 – €50.000', '€50.000 – €100.000', '€100.000+']],
+        ['i3', 'Wat moet er gebeuren zodat een samenwerking voor jou een duidelijke “ja” wordt?', 'lang', 1]]],
+      ['Waarom een event van Salar Azimi?', [['w1', 'Wat spreekt jou het meest aan in het werken met of leren van een ondernemer zoals Salar Azimi?', 'lang', 1],
+        ['w2', 'Welke specifieke ervaringen of successen van Salar Azimi inspireren jou om dit event bij te wonen?', 'lang', 1],
+        ['w3', 'Stel dat je een dag met Salar Azimi doorbrengt: wat zou jou het meest overtuigen dat dit jouw tijd en investering waard is?', 'lang', 1],
+        ['w4', 'Wat zou voor jou de belangrijkste reden zijn om actief deel te nemen aan dit event van Salar Azimi?', 'keuze', 1, ['Inspiratie en motivatie opdoen', 'Concrete strategieën leren voor groei', 'Netwerken met gelijkgestemde ondernemers', 'Persoonlijke begeleiding of mentorship ervaren', 'Anders']],
+        ['w5', 'Hoe belangrijk is het voor jou om de inzichten van Salar Azimi direct toe te passen in je business?', 'keuze', 1, ['Zeer belangrijk – ik wil actie ondernemen', 'Belangrijk – ik ben benieuwd wat toepasbaar is', 'Neutraal – ik kijk vooral hoe anderen dit doen', 'Minder belangrijk – vooral inspiratie opdoen', 'Anders']],
+        ['w6', 'Bijkomende informatie die je graag zou willen delen', 'lang', 1]]]
+    ];
+
+    const FOTO = { 'Over jou': 'lx-toast', 'Huidige persoonlijke situatie': 'lx-marrakech', 'Persoonlijkheid & mindset': 'lx-speech', 'Basis vragen over je business': 'lx-stage',
+      'Lifestyle & privé situatie': 'lx-marrakech', 'Persoonlijkheid & beslissingen': 'lx-speech', 'Investerings mindset': 'lx-stage', 'Waarom een event van Salar Azimi?': 'lx-toast' };
+    const foto = sec => '/os/img/' + (FOTO[sec] || 'lx-stage') + '.jpg';
+    const h = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const ANDERS = 'Anders';
+    const isAnders = v => typeof v === 'string' && (v === ANDERS || v.startsWith(ANDERS + ': '));
+    const leeg = v => v == null || v === '' || (Array.isArray(v) && !v.length);
+    const vandaagTxt = () => { const d = new Date(); return String(d.getDate()).padStart(2, '0') + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + d.getFullYear(); };
+
+    const CSS = `
+#osTf{position:fixed;inset:0;z-index:99990;background:#0b0b0c;color:#f5f5f7;font:400 16px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
+#osTf *{box-sizing:border-box}
+#osTf .tf-bg{position:absolute;inset:0;background-size:cover;background-position:70% center;opacity:0;transition:opacity .9s ease;transform:scale(1.03)}
+#osTf .tf-bg.on{opacity:1}
+#osTf .tf-shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(11,11,12,.97) 0%,rgba(11,11,12,.9) 38%,rgba(11,11,12,.55) 70%,rgba(11,11,12,.35) 100%)}
+#osTf .tf-bar{position:absolute;top:0;left:0;right:0;height:3px;background:rgba(255,255,255,.08);z-index:3}
+#osTf .tf-bar i{display:block;height:100%;background:linear-gradient(90deg,#b8893a,#e4c37a);transition:width .45s cubic-bezier(.2,.8,.2,1)}
+#osTf .tf-hd{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:18px 28px;z-index:3}
+#osTf .tf-brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:14px;letter-spacing:-.01em;color:#fff}
+#osTf .tf-brand img{width:26px;height:26px;border-radius:7px}
+#osTf .tf-brand span{color:rgba(255,255,255,.5);font-weight:500}
+#osTf .tf-x{all:unset;cursor:pointer;font-size:13px;color:rgba(255,255,255,.65);padding:8px 12px;border-radius:999px;background:rgba(255,255,255,.06)}
+#osTf .tf-x:hover{color:#fff;background:rgba(255,255,255,.12)}
+#osTf .tf-main{position:absolute;inset:0;display:flex;align-items:center;padding:90px 8vw 90px;z-index:2;overflow-y:auto}
+#osTf .tf-card{width:min(620px,100%);margin-left:max(0px,calc(18vw - 120px))}
+#osTf .tf-card.in{animation:tfUp .5s cubic-bezier(.2,.8,.2,1)} #osTf .tf-card.terug{animation:tfDown .5s cubic-bezier(.2,.8,.2,1)}
+@keyframes tfUp{from{opacity:0;transform:translateY(36px)}to{opacity:1;transform:none}}
+@keyframes tfDown{from{opacity:0;transform:translateY(-36px)}to{opacity:1;transform:none}}
+#osTf .tf-sec{font-size:11.5px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#d9b469;margin-bottom:16px}
+#osTf .tf-nr{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:#d9b469;margin-bottom:8px}
+#osTf h1{font:700 clamp(30px,4.2vw,46px)/1.06 -apple-system,BlinkMacSystemFont,"SF Pro Display",Inter,sans-serif;letter-spacing:-.03em;margin:0 0 14px}
+#osTf h2{font:650 clamp(22px,2.6vw,30px)/1.22 -apple-system,BlinkMacSystemFont,"SF Pro Display",Inter,sans-serif;letter-spacing:-.02em;margin:0 0 22px}
+#osTf h2 i{color:#d9b469;font-style:normal;margin-left:4px}
+#osTf .tf-p{color:rgba(255,255,255,.66);font-size:16.5px;margin:0 0 26px;max-width:520px}
+#osTf .tf-in{width:100%;background:transparent;border:0;border-bottom:1.5px solid rgba(255,255,255,.22);color:#fff;font:400 clamp(20px,2.2vw,26px)/1.35 inherit;padding:8px 0 10px;outline:none;transition:border-color .2s;resize:none;border-radius:0}
+#osTf .tf-in::placeholder{color:rgba(255,255,255,.3)}
+#osTf .tf-in:focus{border-bottom-color:#d9b469}
+#osTf textarea.tf-in{min-height:52px;max-height:40vh}
+#osTf input[type=date].tf-in{color-scheme:dark;max-width:320px}
+#osTf .tf-opts{display:flex;flex-direction:column;gap:8px;max-width:520px}
+#osTf .tf-opts.veel{display:grid;grid-template-columns:1fr 1fr;max-width:640px}
+#osTf .tf-opt{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:10px;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);font-size:15.5px;color:#f5f5f7;transition:background .15s,box-shadow .15s,transform .1s;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#osTf .tf-opt:hover{background:rgba(255,255,255,.1)}
+#osTf .tf-opt:active{transform:scale(.99)}
+#osTf .tf-opt kbd{flex:none;display:grid;place-items:center;min-width:24px;height:24px;border-radius:6px;font:600 11.5px Inter,sans-serif;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);color:rgba(255,255,255,.8)}
+#osTf .tf-opt span{flex:1}
+#osTf .tf-opt.on{background:rgba(217,180,105,.16);box-shadow:inset 0 0 0 1.5px #d9b469}
+#osTf .tf-opt.on kbd{background:#d9b469;color:#16120a;box-shadow:none}
+#osTf .tf-opt .vk{opacity:0;color:#d9b469}#osTf .tf-opt.on .vk{opacity:1}
+#osTf .tf-opt.flits{animation:tfFlits .28s ease 2}
+@keyframes tfFlits{50%{background:rgba(217,180,105,.32)}}
+#osTf .tf-anders{margin-top:12px;max-width:520px}
+#osTf .tf-scale{display:flex;gap:6px;flex-wrap:wrap;max-width:620px}
+#osTf .tf-scale button{all:unset;cursor:pointer;width:48px;height:52px;display:grid;place-items:center;border-radius:10px;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);font-weight:600;font-size:17px;transition:background .15s}
+#osTf .tf-scale button:hover{background:rgba(255,255,255,.12)}
+#osTf .tf-scale button.on{background:#d9b469;color:#16120a;box-shadow:none}
+#osTf .tf-labs{display:flex;justify-content:space-between;max-width:560px;margin-top:8px;font-size:12.5px;color:rgba(255,255,255,.5)}
+#osTf .tf-acts{display:flex;align-items:center;gap:14px;margin-top:26px;flex-wrap:wrap}
+#osTf .tf-ok{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:8px;padding:11px 20px;border-radius:10px;background:#fff;color:#0b0b0c;font-weight:650;font-size:15.5px;box-shadow:0 10px 30px -12px rgba(0,0,0,.6);transition:transform .12s,box-shadow .2s}
+#osTf .tf-ok:hover{transform:translateY(-1px)}
+#osTf .tf-ok.goud{background:linear-gradient(180deg,#e7c97f,#c9a24a);color:#16120a}
+#osTf .tf-ok[disabled]{opacity:.6;pointer-events:none}
+#osTf .tf-hint{font-size:12.5px;color:rgba(255,255,255,.45)}
+#osTf .tf-hint b{color:rgba(255,255,255,.75);font-weight:600}
+#osTf .tf-err{display:inline-flex;align-items:center;gap:8px;margin-top:16px;padding:8px 12px;border-radius:8px;background:rgba(229,72,77,.16);color:#ffb4b6;font-size:13.5px}
+#osTf .tf-ft{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:space-between;padding:18px 28px;z-index:3;font-size:12.5px;color:rgba(255,255,255,.5)}
+#osTf .tf-nav{display:flex;gap:4px}
+#osTf .tf-nav button{all:unset;cursor:pointer;width:36px;height:32px;display:grid;place-items:center;border-radius:8px;background:rgba(255,255,255,.08);color:#fff}
+#osTf .tf-nav button:hover{background:rgba(255,255,255,.16)}
+#osTf .tf-nav button[disabled]{opacity:.3;pointer-events:none}
+#osTf .tf-voorbeeld{position:absolute;top:62px;left:50%;transform:translateX(-50%);z-index:4;font-size:12px;font-weight:600;color:#16120a;background:#d9b469;padding:5px 12px;border-radius:999px}
+#osTf .tf-check{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:rgba(217,180,105,.16);box-shadow:inset 0 0 0 1.5px #d9b469;color:#d9b469;margin-bottom:22px}
+#osTf .tf-meta{display:flex;gap:18px;flex-wrap:wrap;margin:-8px 0 28px;color:rgba(255,255,255,.55);font-size:13.5px}
+#osTf .tf-meta b{color:#fff;font-weight:600}
+@media (max-width:760px){
+ #osTf .tf-bg{background-position:center 20%}
+ #osTf .tf-shade{background:linear-gradient(180deg,rgba(11,11,12,.55) 0%,rgba(11,11,12,.88) 34%,rgba(11,11,12,.97) 60%)}
+ #osTf .tf-main{align-items:flex-end;padding:84px 22px 92px}
+ #osTf .tf-card{margin-left:0}
+ #osTf .tf-hd{padding:14px 18px}#osTf .tf-ft{padding:14px 18px}
+ #osTf .tf-opts.veel{grid-template-columns:1fr}
+ #osTf .tf-scale button{width:calc(20% - 5px);height:48px}
+ #osTf .tf-hint.enter{display:none}
+}`;
+
+    let T = null, ctx = null, el = null, richting = 'in', bezig = false, saveT = null;
+
+    function vragen(key, opt) {
+      if (!ctx) return window.OS_AQ.flatMap(([s, L]) => L.map(q => ({ id: q[0], t: q[1], type: q[2], req: !!q[3], opts: q[4] || null, max: typeof q[5] === 'number' ? q[5] : null, labs: Array.isArray(q[5]) ? q[5] : null, sec: s })));
+      const acc = ctx.PRT.me.acc, isA = key === 'analyse', isM = String(key).startsWith('mo_');
+      return isA ? ctx.prtQs(ctx.AQ_SEC, acc && acc.eventId ? ['event'] : []) : isM ? ctx.prtQs(ctx.MQ_SEC) : ctx.prtQs(ctx.FQ_SEC);
+    }
+    function titel(key, opt) {
+      if (key === 'analyse') return 'Persoonlijke en zakelijke analyse';
+      if (String(key).startsWith('mo_')) { const [y, m] = key.slice(3).split('-'); return 'Maandupdate · ' + ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'][m - 1] + ' ' + y; }
+      const acc = ctx && ctx.PRT.me.acc; return 'Feedback · ' + ((opt && opt.evName) || (acc && acc.eventName) || 'event');
+    }
+    function fout(q, v) {
+      if (q.type === 'bedrag' && !leeg(v) && !/\d/.test(String(v))) return 'Vul een bedrag in, bijvoorbeeld 45.000.';
+      if (q.req && leeg(v)) return q.type === 'meer' ? 'Kies minstens één antwoord.' : 'Dit is een verplichte vraag.';
+      const and = Array.isArray(v) ? v.find(isAnders) : (isAnders(v) ? v : null);
+      if (and && !String(and).slice(ANDERS.length + 2).trim()) return 'Vul in wat je bij “Anders” bedoelt.';
+      if (q.type === 'meer' && q.max && Array.isArray(v) && v.length > q.max) return `Kies er maximaal ${q.max}.`;
+      return '';
+    }
+    function opslaan(submit) {
+      if (!ctx || T.voorbeeld) return Promise.resolve(true);
+      const P = ctx.PRT; P.tf = T; let p; try { p = ctx.prtSave(submit); } finally { P.tf = null; }
+      return Promise.resolve(p).then(ok => ok !== false && !T.err);
+    }
+    const bewaar = () => { clearTimeout(saveT); saveT = setTimeout(() => opslaan(false), 400); };
+
+    function open(key, opt, c) {
+      ctx = c || null; opt = opt || {};
+      const qs = vragen(key, opt);
+      const st = (ctx && ctx.prtState(key)) || { a: {} };
+      const a = { ...(st.a || {}) };
+      if (key === 'analyse') {
+        if (!a.naam && ctx) a.naam = (ctx.PRT.me.prof && ctx.PRT.me.prof.name) || ctx.AUTH.name || '';
+        if (!a.datum) a.datum = vandaagTxt();
+      }
+      const eerste = qs.findIndex(q => leeg(a[q.id]));
+      const done = !!st.submittedAt, begonnen = qs.some(q => q.id !== 'naam' && q.id !== 'datum' && !leeg(a[q.id]));
+      T = { key, qs, a, done, evId: opt.evId || '', evName: opt.evName || '', titel: titel(key, opt), voorbeeld: !ctx, msg: '', err: '',
+        i: done ? 0 : (key === 'analyse' && !begonnen ? -1 : (eerste < 0 ? qs.length : eerste)) };
+      if (!document.getElementById('osTfCss')) { const s = document.createElement('style'); s.id = 'osTfCss'; s.textContent = CSS; document.head.appendChild(s); }
+      el = document.getElementById('osTf');
+      if (!el) {
+        el = document.createElement('div'); el.id = 'osTf'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
+        el.innerHTML = '<div class="tf-bg"></div><div class="tf-bg"></div><div class="tf-shade"></div><div class="tf-bar"><i></i></div><div class="tf-hd"></div><div class="tf-main"></div><div class="tf-ft"></div>';
+        document.body.appendChild(el);
+        el.addEventListener('click', klik); el.addEventListener('input', typ); el.addEventListener('keydown', toets);
+      }
+      document.body.classList.add('prt-tfon'); document.documentElement.style.overflow = 'hidden';
+      richting = 'in'; teken();
+      return true;
+    }
+    function sluit() {
+      clearTimeout(saveT);
+      const klaar = () => { if (el) el.remove(); el = null; document.body.classList.remove('prt-tfon'); document.documentElement.style.overflow = ''; const c = ctx; T = null; ctx = null; if (c) try { c.render(); } catch (e) { } };
+      if (T && !T.done && ctx) opslaan(false).finally(klaar); else klaar();
+    }
+    let fotoNu = '';
+    function zetFoto(src) {
+      if (src === fotoNu) return; fotoNu = src;
+      const [a, b] = el.querySelectorAll('.tf-bg'); const nieuw = a.classList.contains('on') ? b : a, oud = nieuw === a ? b : a;
+      const img = new Image(); img.onload = () => { nieuw.style.backgroundImage = `url("${src}")`; nieuw.classList.add('on'); oud.classList.remove('on'); }; img.src = src;
+    }
+    function teken() {
+      if (!T || !el) return;
+      const n = T.qs.length, q = T.i >= 0 && T.i < n ? T.qs[T.i] : null;
+      zetFoto(foto(q ? q.sec : (T.key === 'analyse' ? 'Over jou' : '')));
+      el.querySelector('.tf-bar i').style.width = (T.done ? 100 : Math.round(Math.max(0, Math.min(T.i, n)) / n * 100)) + '%';
+      el.querySelector('.tf-hd').innerHTML = `<div class="tf-brand"><img src="/os/logo.png" alt="">Salar Azimi <span>· ${h(T.titel)}</span></div><button class="tf-x" data-a="sluit">${T.done || T.voorbeeld ? 'Sluiten' : 'Opslaan en later verder'}</button>`;
+      const vb = T.voorbeeld ? '<div class="tf-voorbeeld">Voorbeeld · antwoorden worden niet opgeslagen</div>' : '';
+      let body;
+      if (T.i === -1) {
+        body = `<div class="tf-sec">Vóór het event</div><h1>Persoonlijke en zakelijke analyse</h1>
+          <p class="tf-p">Om ervoor te zorgen dat wij iedereen goed leren kennen en begrijpen, vragen we je om jezelf goed voor te stellen. Het team van Salar Azimi gebruikt je antwoorden om je komst voor te bereiden.</p>
+          <div class="tf-meta"><span><b>${n}</b> vragen</span><span>Eén vraag per scherm</span><span>Tussendoor stoppen kan</span></div>
+          <div class="tf-acts"><button class="tf-ok goud" data-a="volgende">Start ${pijl()}</button><span class="tf-hint enter">druk op <b>Enter ↵</b></span></div>`;
+      } else if (T.done && T.i >= n) {
+        body = `<div class="tf-check">${vink(26)}</div><h1>Ontvangen. Dank je wel${voornaam()}.</h1><p class="tf-p">${String(T.key).startsWith('mo_') ? 'Je maandupdate staat in je dashboard. Loop je ergens tegenaan, dan neemt het team contact met je op.' : T.key === 'analyse' ? 'Je antwoorden zijn direct bij het team van Salar Azimi. We nemen ze mee in de voorbereiding. Tot op het event.' : 'Je feedback helpt ons om elk event beter te maken.'}</p>
+          <div class="tf-acts"><button class="tf-ok" data-a="sluit">Terug naar je portaal</button></div>`;
+      } else if (T.i >= n) {
+        body = `<div class="tf-sec">Laatste stap</div><h1>Klaar om te versturen?</h1><p class="tf-p">Je hebt alle vragen beantwoord. Na het versturen komt alles direct bij het team van Salar Azimi terecht.</p>
+          ${T.err ? `<div class="tf-err">${h(T.err)}</div>` : ''}<div class="tf-acts"><button class="tf-ok goud" data-a="verstuur">${T.voorbeeld ? 'Versturen (voorbeeld)' : 'Versturen'} ${pijl()}</button><span class="tf-hint enter">druk op <b>Enter ↵</b></span></div>`;
+      } else {
+        const v = T.a[q.id], ro = T.done ? 'disabled' : '';
+        let inp = '';
+        if (q.type === 'kort' || q.type === 'bedrag') inp = `<input class="tf-in" data-in value="${h(v || '')}" placeholder="${q.type === 'bedrag' ? 'bijv. 45.000' : 'Typ je antwoord hier…'}" ${q.type === 'bedrag' ? 'inputmode="decimal"' : ''} autocomplete="off" ${ro}>`;
+        else if (q.type === 'lang') inp = `<textarea class="tf-in" data-in rows="1" placeholder="Typ je antwoord hier…" ${ro}>${h(v || '')}</textarea>`;
+        else if (q.type === 'datum') { const iso = (/^(\d{2})-(\d{2})-(\d{4})$/.exec(v || '') || []).slice(1).reverse().join('-'); inp = `<input type="date" class="tf-in" data-in data-datum value="${h(iso)}" ${ro}>`; }
+        else if (q.type === 'keuze' || q.type === 'meer') {
+          const sel = q.type === 'meer' ? (v || []) : (leeg(v) ? [] : [v]);
+          const aan = o => o === ANDERS ? sel.some(isAnders) : sel.includes(o);
+          inp = `<div class="tf-opts${q.opts.length > 8 ? ' veel' : ''}">${q.opts.map((o, j) => `<button type="button" class="tf-opt${aan(o) ? ' on' : ''}" data-opt="${j}" ${ro}><kbd>${String.fromCharCode(65 + j)}</kbd><span>${h(o)}</span><svg class="vk" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>`).join('')}</div>`;
+          const and = sel.find(isAnders);
+          if (and) inp += `<input class="tf-in tf-anders" data-anders value="${h(String(and).slice(ANDERS.length + 2))}" placeholder="Wat bedoel je met Anders?" autocomplete="off" ${ro}>`;
+          if (q.type === 'meer' && q.max) inp += `<div class="tf-hint" style="margin-top:12px">Kies er ${q.max}. ${sel.length ? `<b>${sel.length} gekozen</b>` : ''}</div>`;
+        } else if (q.type === 'schaal') {
+          const [lo, hi] = q.opts || [1, 10], r = []; for (let k = lo; k <= hi; k++) r.push(k);
+          inp = `<div class="tf-scale">${r.map(k => `<button type="button" class="${String(v) === String(k) ? 'on' : ''}" data-sc="${k}" ${ro}>${k}</button>`).join('')}</div>${q.labs ? `<div class="tf-labs"><span>${h(q.labs[0])}</span><span>${h(q.labs[1])}</span></div>` : ''}`;
+        }
+        const tekst = q.type === 'kort' || q.type === 'lang' || q.type === 'bedrag' || q.type === 'datum';
+        body = `<div class="tf-sec">${h(q.sec)}</div><div class="tf-nr">${T.i + 1} ${pijl(12)}</div><h2>${h(q.t)}${q.req ? '<i>*</i>' : ''}</h2>${inp}
+          ${T.msg ? `<div class="tf-err">${h(T.msg)}</div>` : ''}
+          <div class="tf-acts"><button class="tf-ok" data-a="volgende">${T.done ? 'Volgende' : 'OK'} ${vink(15)}</button>${!T.done ? `<span class="tf-hint enter">${q.type === 'lang' ? 'druk op <b>Enter ↵</b> · Shift + Enter voor een nieuwe regel' : tekst ? 'druk op <b>Enter ↵</b>' : (q.type === 'keuze' || q.type === 'meer') ? 'of druk op de letter' : ''}</span>` : ''}</div>`;
+      }
+      const main = el.querySelector('.tf-main');
+      main.innerHTML = `${vb}<div class="tf-card ${richting}">${body}</div>`;
+      main.scrollTop = 0;
+      el.querySelector('.tf-ft').innerHTML = `<span>${T.i >= 0 && T.i < n ? `${T.i + 1} van ${n}` : T.i < 0 ? `${n} vragen` : 'Klaar'}</span><div class="tf-nav"><button data-a="vorige" aria-label="Vorige vraag" ${T.i <= (T.key === 'analyse' && !T.done ? -1 : 0) ? 'disabled' : ''}>${chev('up')}</button><button data-a="volgende" aria-label="Volgende vraag" ${T.i >= n ? 'disabled' : ''}>${chev('down')}</button></div>`;
+      const f = main.querySelector('[data-anders]') || main.querySelector('[data-in]');
+      if (f && !f.disabled) { groei(f); f.focus({ preventScroll: true }); try { const l = f.value.length; if (f.type !== 'date') f.setSelectionRange(l, l); } catch (e) { } }
+      else { const b = main.querySelector('.tf-ok'); if (b) b.focus({ preventScroll: true }); }
+    }
+    const pijl = (s = 15) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`;
+    const vink = (s = 15) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
+    const chev = d => `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="${d === 'up' ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6'}"/></svg>`;
+    const voornaam = () => { const n = String((T.a && T.a.naam) || (ctx && ctx.prtFirst && ctx.prtFirst()) || '').trim().split(/\s+/)[0]; return n ? ', ' + h(n) : ''; };
+    const groei = t => { if (t.tagName === 'TEXTAREA') { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, innerHeight * .4) + 'px'; } };
+
+    function ga(d) {
+      if (!T || bezig) return;
+      const n = T.qs.length;
+      if (d > 0 && T.i >= 0 && T.i < n && !T.done) {
+        const q = T.qs[T.i], m = fout(q, T.a[q.id]);
+        if (m) { T.msg = m; teken(); return; }
+        T.msg = ''; bewaar();
+      }
+      const min = T.key === 'analyse' && !T.done ? -1 : 0;
+      const nieuw = Math.max(min, Math.min(n, T.i + d));
+      if (T.done && T.i >= n - 1 && d > 0) { T.i = n; richting = 'in'; teken(); return; }
+      if (nieuw === T.i) return;
+      richting = d > 0 ? 'in' : 'terug'; T.i = nieuw; teken();
+    }
+    async function verstuur() {
+      const bad = T.qs.findIndex(q => fout(q, T.a[q.id]));
+      if (bad >= 0) { T.i = bad; T.msg = fout(T.qs[bad], T.a[T.qs[bad].id]); richting = 'terug'; teken(); return; }
+      const b = el.querySelector('[data-a="verstuur"]'); if (b) { b.disabled = true; b.textContent = 'Versturen…'; }
+      bezig = true; clearTimeout(saveT);
+      const ok = await opslaan(true); bezig = false;
+      if (ok) { T.done = true; T.i = T.qs.length; T.err = ''; } else T.err = T.err || 'Versturen lukte niet. Controleer je verbinding en probeer het opnieuw.';
+      richting = 'in'; teken();
+    }
+    function kies(j) {
+      const q = T.qs[T.i]; if (!q || T.done) return; const o = q.opts[j]; if (o == null) return;
+      const knop = el.querySelector(`[data-opt="${j}"]`);
+      if (q.type === 'meer') {
+        const cur = [...(T.a[q.id] || [])];
+        const k = o === ANDERS ? cur.findIndex(isAnders) : cur.indexOf(o);
+        if (k >= 0) cur.splice(k, 1);
+        else { if (q.max && cur.length >= q.max) { T.msg = `Je kunt er maximaal ${q.max} kiezen. Haal er eerst één weg.`; teken(); return; } cur.push(o === ANDERS ? ANDERS + ': ' : o); }
+        T.a[q.id] = cur; T.msg = ''; bewaar(); teken();
+      } else {
+        T.a[q.id] = o === ANDERS ? (isAnders(T.a[q.id]) ? T.a[q.id] : ANDERS + ': ') : o; T.msg = ''; bewaar(); teken();
+        if (o !== ANDERS) { const k2 = el.querySelector(`[data-opt="${j}"]`); if (k2) k2.classList.add('flits'); setTimeout(() => ga(1), 380); }
+      }
+    }
+    function klik(e) {
+      if (!T) return;
+      const o = e.target.closest('[data-opt]'); if (o) return kies(+o.dataset.opt);
+      const s = e.target.closest('[data-sc]'); if (s) { if (T.done) return; T.a[T.qs[T.i].id] = +s.dataset.sc; T.msg = ''; bewaar(); teken(); setTimeout(() => ga(1), 300); return; }
+      const b = e.target.closest('[data-a]'); if (!b) return;
+      const a = b.dataset.a;
+      if (a === 'sluit') sluit(); else if (a === 'volgende') { if (T.i >= T.qs.length && !T.done) verstuur(); else ga(1); } else if (a === 'vorige') ga(-1); else if (a === 'verstuur') verstuur();
+    }
+    function typ(e) {
+      const t = e.target; if (!T || T.done) return; const q = T.qs[T.i]; if (!q) return;
+      if (t.matches('[data-anders]')) {
+        const val = ANDERS + ': ' + t.value;
+        if (q.type === 'meer') { const cur = [...(T.a[q.id] || [])]; const k = cur.findIndex(isAnders); if (k >= 0) cur[k] = val; else cur.push(val); T.a[q.id] = cur; }
+        else T.a[q.id] = val;
+      } else if (t.matches('[data-datum]')) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(t.value); T.a[q.id] = m ? `${m[3]}-${m[2]}-${m[1]}` : ''; }
+      else if (t.matches('[data-in]')) { T.a[q.id] = t.value; groei(t); }
+      if (T.msg) { T.msg = ''; const er = el.querySelector('.tf-err'); if (er) er.remove(); }
+      bewaar();
+    }
+    function toets(e) {
+      if (!T) return;
+      const q = T.i >= 0 ? T.qs[T.i] : null, inVeld = /INPUT|TEXTAREA/.test(e.target.tagName);
+      if (e.key === 'Escape') { e.preventDefault(); sluit(); return; }
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+        if (e.target.tagName === 'BUTTON' && !e.target.classList.contains('tf-ok')) return;
+        e.preventDefault(); if (T.i >= T.qs.length && !T.done) verstuur(); else ga(1); return;
+      }
+      if (!inVeld && (e.key === 'ArrowDown' || e.key === 'PageDown')) { e.preventDefault(); ga(1); return; }
+      if (!inVeld && (e.key === 'ArrowUp' || e.key === 'PageUp')) { e.preventDefault(); ga(-1); return; }
+      if (q && !T.done && !inVeld && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        if ((q.type === 'keuze' || q.type === 'meer') && /^[a-z]$/i.test(e.key)) { const j = e.key.toUpperCase().charCodeAt(0) - 65; if (j < q.opts.length) { e.preventDefault(); kies(j); } }
+        else if (q.type === 'schaal' && /^[0-9]$/.test(e.key)) { const k = e.key === '0' ? 10 : +e.key; const [lo, hi] = q.opts || [1, 10]; if (k >= lo && k <= hi) { e.preventDefault(); T.a[q.id] = k; bewaar(); teken(); setTimeout(() => ga(1), 300); } }
+      }
+    }
+    // Teruggaan in de browser sluit het formulier (opgeslagen), in plaats van de pagina te verlaten.
+    window.OS_TF = { open, sluit, voorbeeld: () => open('analyse', {}, null) };
+
+    // Link uit de mail: /os?formulier=analyse  → na het inloggen direct de vragenlijst openen.
+    try {
+      const u = new URL(location.href), w = u.searchParams.get('formulier');
+      if (w) {
+        u.searchParams.delete('formulier'); history.replaceState(null, '', u.pathname + (u.search || '') + u.hash);
+        let n = 0; const t = setInterval(() => {
+          n++; const P = window.OS_PRT, rol = window.__OS_ROL;
+          if (n > 120) return clearInterval(t);
+          if (rol && rol !== 'deelnemer' && rol !== 'lid' && w === 'analyse') { if (document.readyState === 'complete' && n > 6) { clearInterval(t); open('analyse', {}, null); } return; }
+          if (!P || !P.me || !P.me.ok || !P.me.ok.r) return;
+          clearInterval(t);
+          setTimeout(() => { try { if (window.OS_START_FORM) window.OS_START_FORM(); else if (window.prtOpenForm) window.prtOpenForm(w); } catch (e) { console.warn('formulier', e); } }, 600);
+        }, 500);
+      }
+    } catch (e) { }
+  })();
