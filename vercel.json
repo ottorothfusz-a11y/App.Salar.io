@@ -129,6 +129,9 @@
     "api/os.js": {
       "includeFiles": "os-basis.html",
       "maxDuration": 15
+    },
+    "api/os-ai.js": {
+      "maxDuration": 60
     }
   }
 }
