@@ -375,7 +375,7 @@ window.__OS_SUPA = true;
         if (!r || !r.ok) throw new Error((r && r.reden) || 'Toegang geven lukte niet');
         return { ok: true };
       };
-      setTimeout(() => { toegangKnop(B); koppelKnop(B); versieKnop(B); beheerDock(); testBalk(); }, 1500);
+      setTimeout(() => { toegangKnop(B); koppelKnop(B); versieKnop(B); funnelKnop(B); beheerDock(); testBalk(); }, 1500);
       return { B, db: makeDb(B), user: makeUser(B), assets: makeAssets(B), sample: makeSample(B), mcp: makeMcp(B) };
     })();
     return bootP;
@@ -406,11 +406,12 @@ window.__OS_SUPA = true;
         const { data, error } = await B.sb.rpc('os_leden_lijst');
         const rij = l => `<tr><td style="padding:8px 6px"><b>${esc(l.naam || '')}</b><div style="color:#A3A3AC;font-size:12.5px">${esc(l.email)}${l.account ? '' : ' · nog niet ingelogd'}</div></td>
           <td style="padding:8px 6px"><select data-rol="${esc(l.email)}" style="background:#0B0B0D;color:#F2F2F4;border:1px solid #26262C;border-radius:8px;padding:5px">${['eigenaar', 'editor', 'lid', 'deelnemer'].map(r => `<option ${r === l.rol ? 'selected' : ''}>${r}</option>`).join('')}</select></td>
+          <td style="padding:8px 6px;white-space:nowrap">${l.rol === 'eigenaar' ? '<span style="color:#6F6F78;font-size:12.5px">Funnels: altijd</span>' : l.rol === 'deelnemer' ? '' : `<label title="Mag funnel-pagina's van salarazimi.nl aanpassen via app.salarazimi.nl/os/funnels" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:12.5px;color:${l.funnels ? '#C9A24A' : '#A3A3AC'}"><input type="checkbox" data-fun="${esc(l.email)}" ${l.funnels ? 'checked' : ''} style="accent-color:#C9A24A;width:15px;height:15px;margin:0">Funnels</label>`}</td>
           <td style="padding:8px 6px;white-space:nowrap">${l.actief ? `<button data-mail="${esc(l.email)}" title="Stuur de uitnodiging met de knop Direct inloggen opnieuw" style="background:none;border:1px solid #26262C;border-radius:8px;color:#C9A24A;padding:5px 9px;cursor:pointer;margin-right:6px">Mail</button>` : ''}<button data-aan="${esc(l.email)}" data-v="${l.actief ? 0 : 1}" style="background:none;border:1px solid #26262C;border-radius:8px;color:${l.actief ? '#d03b3b' : '#F2F2F4'};padding:5px 9px;cursor:pointer">${l.actief ? 'Uitzetten' : 'Aanzetten'}</button></td></tr>`;
-        w.innerHTML = `<div style="width:min(640px,100%);max-height:90vh;overflow:auto;background:#131316;border:1px solid #26262C;border-radius:14px;padding:20px;color:#F2F2F4">
+        w.innerHTML = `<div style="width:min(760px,100%);max-height:90vh;overflow:auto;background:#131316;border:1px solid #26262C;border-radius:14px;padding:20px;color:#F2F2F4">
           <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-size:18px">Toegang tot het OS</h2><button data-dicht style="background:none;border:0;color:#A3A3AC;font-size:18px;cursor:pointer">✕</button></div>
-          <p style="color:#A3A3AC;margin:6px 0 14px;font-size:13px">Eigenaar: alles. Editor: alles behalve de wachtwoordkluis. Lid: teamportaal (setters). Deelnemer: alleen het eigen deelnemersportaal (klanten). Bij uitnodigen gaat er automatisch een mail met de knop Direct inloggen.</p>
-          ${error ? `<p style="color:#d03b3b">${esc(error.message)}</p>` : `<table style="width:100%;border-collapse:collapse">${(data || []).map(rij).join('')}</table>`}
+          <p style="color:#A3A3AC;margin:6px 0 14px;font-size:13px">Eigenaar: alles. Editor: alles behalve de wachtwoordkluis. Lid: teamportaal (setters). Deelnemer: alleen het eigen deelnemersportaal (klanten). Bij uitnodigen gaat er automatisch een mail met de knop Direct inloggen. Vinkje Funnels: die persoon mag de funnel-pagina's van salarazimi.nl aanpassen op <a href="/os/funnels" target="_blank" rel="noopener" style="color:#C9A24A">app.salarazimi.nl/os/funnels</a>.</p>
+          ${error ? `<p style="color:#d03b3b">${esc(error.message)}</p>` : `<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse">${(data || []).map(rij).join('')}</table></div>`}
           <form id="osNieuw" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px">
             <input name="naam" placeholder="Naam" style="flex:1 1 140px;background:#0B0B0D;border:1px solid #26262C;border-radius:10px;padding:9px;color:#F2F2F4">
             <input name="email" type="email" placeholder="E-mailadres" required style="flex:2 1 200px;background:#0B0B0D;border:1px solid #26262C;border-radius:10px;padding:9px;color:#F2F2F4">
@@ -422,6 +423,11 @@ window.__OS_SUPA = true;
         const zet = async (l, wijz) => { const { data: r, error: e } = await B.sb.rpc('os_lid_zet', { p_email: l.email, p_naam: l.naam, p_rol: wijz.rol || l.rol, p_actief: wijz.actief == null ? l.actief : wijz.actief }); teken(e ? e.message : (r && r.ok ? 'Bijgewerkt.' : (r && r.reden) || 'Niet gelukt.')); };
         w.querySelectorAll('[data-rol]').forEach(s => s.onchange = () => zet((data || []).find(x => x.email === s.dataset.rol), { rol: s.value }));
         w.querySelectorAll('[data-aan]').forEach(b => b.onclick = () => zet((data || []).find(x => x.email === b.dataset.aan), { actief: b.dataset.v === '1' }));
+        w.querySelectorAll('[data-fun]').forEach(c => c.onchange = async () => {
+          c.disabled = true; const aan = c.checked, wie = c.dataset.fun;
+          const { data: r, error: e } = await B.sb.rpc('os_lid_funnels', { p_email: wie, p_aan: aan });
+          teken(e ? e.message : (r && r.ok ? (aan ? wie + ' mag nu funnel-pagina\'s aanpassen op app.salarazimi.nl/os/funnels.' : 'Funnels staat uit voor ' + wie + '.') : (r && r.reden) || 'Niet gelukt.'));
+        });
         w.querySelectorAll('[data-mail]').forEach(b => b.onclick = async () => {
           b.disabled = true; b.textContent = '…';
           const r = await uCall(B, { action: 'uitnodig', email: b.dataset.mail, alleenMail: true });
@@ -444,11 +450,22 @@ window.__OS_SUPA = true;
   }
 
 
+  /* ------------------------------------------------------------ funnels (eigenaar en mensen met het vinkje Funnels)
+     Opent de aparte pagina waar de funnel-pagina's van salarazimi.nl worden vervangen door een geüploade HTML. */
+  function funnelKnop(B) {
+    const l = B.lid && B.lid();
+    if (!B.sb || !l || !l.funnels || l.rol === 'deelnemer' || window.__OS_TESTVERSIE || document.getElementById('osFunnels')) return;
+    const k = document.createElement('button');
+    k.id = 'osFunnels'; k.type = 'button'; k.textContent = 'Funnels';
+    k.onclick = () => { window.open('/os/funnels', '_blank', 'noopener'); };
+    k.style.display = 'none'; document.body.appendChild(k);
+  }
+
   /* ------------------------------------------------------------ beheerknop (alleen eigenaar)
      De losse knoppen Versies, Koppelingen en Toegang gaan in één klein rondje. Dat rondje verdwijnt
      in het deelnemersportaal en zodra er een scherm over de hele pagina ligt (zoals Bekijk als). */
   function beheerDock() {
-    const knoppen = ['osVersies', 'osKoppel', 'osToegang'].map(id => document.getElementById(id)).filter(Boolean);
+    const knoppen = ['osFunnels', 'osVersies', 'osKoppel', 'osToegang'].map(id => document.getElementById(id)).filter(Boolean);
     if (!knoppen.length || document.getElementById('osDock')) return;
     const css = document.createElement('style');
     css.textContent = `
@@ -465,7 +482,7 @@ window.__OS_SUPA = true;
     const dock = document.createElement('div'); dock.id = 'osDock';
     const menu = document.createElement('div'); menu.className = 'dk-menu';
     knoppen.forEach(k => { k.removeAttribute('style'); menu.appendChild(k); k.addEventListener('click', () => dock.classList.remove('open')); });
-    const rond = document.createElement('button'); rond.type = 'button'; rond.className = 'dk-rond'; rond.title = 'Beheer (alleen eigenaar)';
+    const rond = document.createElement('button'); rond.type = 'button'; rond.className = 'dk-rond'; rond.title = knoppen.length > 1 ? 'Beheer (alleen eigenaar)' : 'Funnels';
     rond.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
     rond.onclick = e => { e.stopPropagation(); dock.classList.toggle('open'); };
     document.addEventListener('click', e => { if (!dock.contains(e.target)) dock.classList.remove('open'); });
