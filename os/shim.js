@@ -364,10 +364,19 @@ window.__OS_SUPA = true;
       }
       // Klanten toegang geven vanuit het OS (osGrant): als deelnemer, zonder extra mail (het OS stuurt zelf de dashboardmail).
       // Bestaat de persoon al (bijv. een setter), dan blijft zijn rol staan en wordt hij alleen weer actief gezet.
-      if (B.sb && B.lid() && B.lid().rol === 'eigenaar') window.osLidZet = async ({ email, naam, rol }) => {
+      // Toegang intrekken (Klant verwijderen of Toegang intrekken in het OS) komt hier binnen met actief:false.
+      // Dat geldt alleen voor klanten; teamleden zet je uit onder Toegang.
+      if (B.sb && B.lid() && B.lid().rol === 'eigenaar') window.osLidZet = async ({ email, naam, rol, actief }) => {
         email = String(email || '').trim().toLowerCase();
         const { data: L, error: le } = await B.sb.rpc('os_leden_lijst'); if (le) throw le;
         const bestaand = (L || []).find(x => String(x.email).toLowerCase() === email);
+        if (actief === false) {
+          if (!bestaand || !bestaand.actief) return { ok: true };
+          if (bestaand.rol !== 'deelnemer') throw new Error('Dit is een teamlid. Zet teamleden uit onder Toegang (tandwiel rechtsonder).');
+          const { data: u, error: ue } = await B.sb.rpc('os_lid_zet', { p_email: email, p_naam: bestaand.naam || naam || '', p_rol: bestaand.rol, p_actief: false }); if (ue) throw ue;
+          if (!u || !u.ok) throw new Error((u && u.reden) || 'Toegang intrekken lukte niet');
+          return { ok: true };
+        }
         const p = bestaand ? { p_email: email, p_naam: bestaand.naam || naam || '', p_rol: bestaand.rol, p_actief: true }
           : { p_email: email, p_naam: naam || '', p_rol: (!rol || rol === 'lid') ? 'deelnemer' : rol, p_actief: true };
         if (bestaand && bestaand.actief) return { ok: true };
