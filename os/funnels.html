@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F5F4F0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0B0B0D" media="(prefers-color-scheme: dark)">
+<title>Funnels · Salar Azimi OS</title>
+<link rel="icon" href="/os/logo.png">
+<style>
+/* Salar Azimi OS · Funnels
+   Aparte pagina om een funnel-pagina van salarazimi.nl te vervangen door een geüploade HTML-versie.
+   Zelfde inlog en stijl als het OS. Alle rechten en controles zitten op de server (edge function os-funnel). */
+:root{
+  --bg:#F5F4F0;--t1:#1D1D1F;--t2:#6E6E73;--t3:#A1A1A6;
+  --glass:rgba(255,255,255,.70);--glass2:rgba(255,255,255,.46);--balk:rgba(252,250,246,.88);--hair:rgba(40,35,25,.10);--fill:rgba(120,120,128,.10);--fill2:rgba(120,120,128,.17);
+  --spec:inset 0 1px 0 rgba(255,255,255,.9),inset 0 0 0 .5px rgba(255,255,255,.55);
+  --sh1:0 1px 3px rgba(20,15,5,.05),0 12px 32px -16px rgba(20,15,5,.20);
+  --sh2:0 2px 6px rgba(20,15,5,.06),0 24px 64px -16px rgba(20,15,5,.24);
+  --btn:#0C0C0E;--btn-t:#fff;--acc:#97721F;--gold:#C9A24A;--gold2:#EBD49A;
+  --ok:#1F8A4C;--okbg:rgba(31,138,76,.11);--warn:#A2660A;--warnbg:rgba(214,150,20,.15);--crit:#D70015;--critbg:rgba(215,0,21,.09);
+  --ambient:radial-gradient(1100px 700px at 8% -10%,rgba(235,212,154,.42),transparent 60%),radial-gradient(900px 640px at 100% 0%,rgba(201,162,74,.16),transparent 62%),radial-gradient(1200px 900px at 70% 110%,rgba(170,140,90,.14),transparent 60%);
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Helvetica Neue",system-ui,sans-serif;
+  --disp:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter Tight","Inter",system-ui,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0B0B0D;--t1:#F2F1EE;--t2:#A8A59E;--t3:#6F6D68;
+  --glass:rgba(32,32,35,.62);--glass2:rgba(40,40,44,.5);--balk:rgba(24,24,27,.86);--hair:rgba(255,255,255,.09);--fill:rgba(118,118,128,.20);--fill2:rgba(118,118,128,.30);
+  --spec:inset 0 1px 0 rgba(255,255,255,.10),inset 0 0 0 .5px rgba(255,255,255,.06);
+  --sh1:0 1px 4px rgba(0,0,0,.4),0 14px 36px -16px rgba(0,0,0,.7);
+  --sh2:0 2px 8px rgba(0,0,0,.4),0 30px 80px -16px rgba(0,0,0,.8);
+  --btn:linear-gradient(135deg,#F3E0A6 0%,#D4AE57 45%,#A9812E 100%);--btn-t:#1a1405;--acc:#EBD49A;--gold:#D4AE57;--gold2:#EBD49A;
+  --ok:#5BD08A;--okbg:rgba(91,208,138,.13);--warn:#F0C36A;--warnbg:rgba(240,195,106,.13);--crit:#FF6961;--critbg:rgba(255,105,97,.13);
+  --ambient:radial-gradient(1000px 680px at 6% -12%,rgba(201,162,74,.20),transparent 60%),radial-gradient(900px 600px at 100% 4%,rgba(151,114,31,.12),transparent 62%),radial-gradient(1200px 900px at 70% 115%,rgba(120,90,40,.12),transparent 60%);
+}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;min-height:100dvh;background:var(--ambient),var(--bg);background-attachment:fixed;color:var(--t1);font:15px/1.5 var(--font);letter-spacing:-.011em;-webkit-font-smoothing:antialiased}
+button,input,textarea{font:inherit;color:inherit;letter-spacing:inherit}
+a{color:inherit}
+[hidden]{display:none!important}
+svg{flex:none}
+.glass{background:var(--glass);-webkit-backdrop-filter:saturate(180%) blur(28px);backdrop-filter:saturate(180%) blur(28px);box-shadow:var(--spec),0 0 0 .5px var(--hair),var(--sh1);border-radius:24px}
+
+/* ---------- knoppen ---------- */
+.btn{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border-radius:999px;font-weight:600;font-size:14px;white-space:nowrap;background:var(--fill);color:var(--t1);box-shadow:inset 0 0 0 .5px var(--hair);transition:transform .15s cubic-bezier(.34,1.36,.64,1),background .15s,opacity .15s}
+.btn:hover{background:var(--fill2)}
+.btn:active{transform:scale(.97)}
+.btn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.btn[disabled]{opacity:.5;pointer-events:none}
+.btn.pri{background:var(--btn);color:var(--btn-t);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 6px 18px -6px rgba(0,0,0,.35)}
+.btn.pri:hover{opacity:.9}
+.btn.goud{background:linear-gradient(135deg,#F3E0A6 0%,#D4AE57 45%,#A9812E 100%);color:#1a1405;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 8px 22px -8px rgba(169,129,46,.7)}
+.btn.goud:hover{opacity:.93}
+.btn.lg{height:48px;padding:0 24px;font-size:15px}
+.btn.sm{height:32px;padding:0 12px;font-size:13px;gap:6px}
+.btn.kaal{background:none;box-shadow:none;color:var(--t2)}
+.btn.kaal:hover{background:var(--fill);color:var(--t1)}
+.btn.rood{color:var(--crit)}
+
+/* ---------- inloggen en lege schermen ---------- */
+.midden{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:20px}
+.kaart{width:100%;max-width:400px;padding:30px 26px 22px;border-radius:28px;box-shadow:var(--spec),0 0 0 .5px var(--hair),var(--sh2);animation:op .5s cubic-bezier(.32,.72,0,1)}
+@keyframes op{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
+.mono{width:64px;height:64px;margin:0 auto 16px;border-radius:18px;overflow:hidden;display:block;background:radial-gradient(120% 140% at 0% 0%,#26221a 0%,#121214 45%,#0b0b0d 100%);box-shadow:0 0 0 .5px rgba(235,212,154,.35),inset 0 1px 0 rgba(255,255,255,.08),0 10px 26px -8px rgba(0,0,0,.45)}
+.mono img{width:100%;height:100%;object-fit:cover;display:block}
+.kaart h1{margin:0;text-align:center;font:650 24px/1.2 var(--disp);letter-spacing:-.022em}
+.kaart h1 em{font-style:normal;color:var(--acc)}
+.kaart p.s{margin:6px 0 22px;color:var(--t2);text-align:center;font-size:14px}
+.kaart label{display:block;font-size:12.5px;color:var(--t2);font-weight:600;margin:0 0 7px 4px}
+.veld{width:100%;height:48px;border-radius:14px;border:0;padding:0 16px;background:var(--fill);font-size:16px;outline:none;box-shadow:inset 0 0 0 .5px var(--hair);transition:box-shadow .2s}
+.veld:focus{box-shadow:inset 0 0 0 1.5px var(--acc),0 0 0 4px color-mix(in srgb,var(--acc) 18%,transparent)}
+.veld.code{text-align:center;letter-spacing:.35em;font-weight:600;font-size:20px}
+.kaart .btn{width:100%;margin-top:14px}
+.kaart .msg{min-height:20px;margin-top:14px;font-size:13px;color:var(--t2);text-align:center}
+.kaart .msg.b{color:var(--crit)}
+.kaart .voet{margin-top:18px;text-align:center;font-size:12px;color:var(--t3)}
+.laad{width:26px;height:26px;border-radius:50%;border:2.5px solid var(--fill2);border-top-color:var(--acc);animation:draai .8s linear infinite;margin:0 auto}
+.laad.kl{width:16px;height:16px;border-width:2px;margin:0}
+@keyframes draai{to{transform:rotate(360deg)}}
+
+/* ---------- kop ---------- */
+.top{position:sticky;top:0;z-index:20;padding:10px 16px;padding-top:calc(10px + env(safe-area-inset-top,0px))}
+.top-in{max-width:1240px;margin:0 auto;height:56px;padding:0 10px 0 12px;display:flex;align-items:center;gap:12px;border-radius:20px}
+.top-in.glass{background:var(--balk)}
+.merk{display:flex;align-items:center;gap:11px;min-width:0;text-decoration:none}
+.merk img{width:34px;height:34px;border-radius:10px;display:block;box-shadow:0 0 0 .5px rgba(235,212,154,.35)}
+.merk b{display:block;font:650 15px/1.15 var(--disp);letter-spacing:-.015em}
+.merk small{display:block;font-size:11.5px;color:var(--t2);line-height:1.2}
+.top-r{margin-left:auto;display:flex;align-items:center;gap:6px;min-width:0}
+.wie{display:flex;align-items:center;gap:8px;padding:0 6px 0 2px;min-width:0}
+.wie i{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:650 12px var(--disp);font-style:normal;background:linear-gradient(135deg,#F3E0A6,#C9A24A);color:#1a1405;flex:none}
+.wie span{font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px}
+
+.wrap{max-width:1240px;margin:0 auto;padding:18px 16px 80px}
+.intro{padding:14px 8px 22px}
+.eye{font-size:11.5px;font-weight:650;letter-spacing:.14em;text-transform:uppercase;color:var(--acc)}
+.intro h1{margin:6px 0 8px;font:700 clamp(28px,4vw,38px)/1.08 var(--disp);letter-spacing:-.03em}
+.intro p{margin:0;color:var(--t2);max-width:640px;font-size:15.5px}
+.grid{display:grid;grid-template-columns:330px minmax(0,1fr);gap:18px;align-items:start}
+
+/* ---------- lijst met pagina's ---------- */
+.lijst{padding:10px;position:sticky;top:calc(86px + env(safe-area-inset-top,0px));max-height:calc(100dvh - 110px);overflow:auto}
+.lijst h3{margin:14px 12px 6px;font-size:11.5px;font-weight:650;letter-spacing:.1em;text-transform:uppercase;color:var(--t3)}
+.lijst h3:first-child{margin-top:8px}
+.pg{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:11px;width:100%;padding:10px 12px;border-radius:15px;transition:background .15s}
+.pg:hover{background:var(--fill)}
+.pg:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.pg.on{background:var(--glass);box-shadow:var(--spec),0 0 0 1.5px var(--gold),0 8px 20px -12px rgba(151,114,31,.6)}
+.pg .st{width:9px;height:9px;border-radius:50%;background:var(--t3);opacity:.55;flex:none}
+.pg .st.up{background:var(--gold);opacity:1;box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 22%,transparent)}
+.pg b{display:block;font-size:14.5px;font-weight:600;line-height:1.25}
+.pg small{display:block;font:12px/1.3 var(--mono);color:var(--t2);margin-top:2px;overflow-wrap:anywhere}
+.pg em{margin-left:auto;font-style:normal;font-size:11px;font-weight:650;color:var(--acc);white-space:nowrap}
+
+/* ---------- detail ---------- */
+.detail{display:flex;flex-direction:column;gap:18px;min-width:0}
+.blok{padding:22px 24px}
+.leeg{padding:56px 24px;text-align:center;color:var(--t2)}
+.leeg .rond{width:56px;height:56px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;background:var(--fill);color:var(--acc)}
+.leeg b{display:block;color:var(--t1);font:650 18px var(--disp);letter-spacing:-.015em;margin-bottom:4px}
+.kop{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
+.kop .l{flex:1;min-width:240px}
+.kop h2{margin:4px 0 6px;font:680 26px/1.12 var(--disp);letter-spacing:-.025em}
+.kop .url{display:inline-flex;align-items:center;gap:6px;font:13.5px var(--mono);color:var(--t2);text-decoration:none;overflow-wrap:anywhere}
+.kop .url:hover{color:var(--acc)}
+.kop p{margin:10px 0 0;color:var(--t2);font-size:14.5px;max-width:560px}
+.kop .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.chip{display:inline-flex;align-items:center;gap:7px;height:28px;padding:0 11px;border-radius:999px;font-size:12.5px;font-weight:600;background:var(--fill);color:var(--t2);white-space:nowrap}
+.chip i{width:7px;height:7px;border-radius:50%;background:currentColor}
+.chip.live{background:var(--okbg);color:var(--ok)}
+.chip.goud{background:color-mix(in srgb,var(--gold) 20%,transparent);color:var(--acc)}
+.chip.test{background:var(--warnbg);color:var(--warn)}
+
+.bt{display:flex;align-items:center;gap:10px;margin:0 0 4px}
+.bt h3{margin:0;font:650 18px var(--disp);letter-spacing:-.015em}
+.bt .r{margin-left:auto;display:flex;gap:6px;align-items:center}
+.sub{margin:0 0 16px;color:var(--t2);font-size:14px}
+.stappen{display:flex;gap:6px;margin:14px 0 18px;flex-wrap:wrap}
+.stap{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--t3);padding:5px 12px 5px 5px;border-radius:999px;background:var(--fill)}
+.stap i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12px;background:var(--fill2);color:var(--t2)}
+.stap.nu{color:var(--t1);background:color-mix(in srgb,var(--gold) 18%,transparent)}
+.stap.nu i{background:var(--gold);color:#1a1405}
+.stap.af{color:var(--ok)}.stap.af i{background:var(--okbg);color:var(--ok)}
+
+.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:190px;padding:26px;border-radius:20px;border:1.5px dashed color-mix(in srgb,var(--acc) 45%,transparent);background:color-mix(in srgb,var(--gold) 6%,transparent);text-align:center;cursor:pointer;transition:background .15s,border-color .15s,transform .15s}
+.drop:hover,.drop.over{background:color-mix(in srgb,var(--gold) 14%,transparent);border-color:var(--acc)}
+.drop.over{transform:scale(1.01)}
+.drop .rond{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--glass);box-shadow:var(--spec),0 0 0 .5px var(--hair);color:var(--acc);margin-bottom:6px}
+.drop b{font:650 16.5px var(--disp);letter-spacing:-.01em}
+.drop span{color:var(--t2);font-size:13.5px}
+.drop u{text-decoration:none;color:var(--acc);font-weight:600}
+.best{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:var(--fill)}
+.best .ico{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--glass);box-shadow:0 0 0 .5px var(--hair);color:var(--acc)}
+.best b{display:block;font-size:14.5px;overflow-wrap:anywhere}
+.best small{color:var(--t2);font-size:12.5px}
+.best .btn{margin-left:auto}
+.notitie{margin-top:12px}
+.notitie label{display:block;font-size:12.5px;color:var(--t2);font-weight:600;margin:0 0 6px 4px}
+.notitie .veld{height:44px;font-size:15px}
+.rij{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:16px}
+.rij .uitleg{font-size:13px;color:var(--t2)}
+.melding{display:flex;gap:10px;align-items:flex-start;margin-top:14px;padding:12px 14px;border-radius:14px;font-size:14px;background:var(--critbg);color:var(--crit)}
+.melding.ok{background:var(--okbg);color:var(--ok)}
+.melding b{font-weight:650}
+
+.rap{display:flex;flex-direction:column;gap:2px;margin:6px 0 0}
+.rp{display:flex;gap:12px;padding:11px 4px;border-top:.5px solid var(--hair)}
+.rp:first-child{border-top:0}
+.rp .ic{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;flex:none;margin-top:1px}
+.rp.ok .ic{background:var(--okbg);color:var(--ok)}
+.rp.let-op .ic{background:var(--warnbg);color:var(--warn)}
+.rp.fout .ic{background:var(--critbg);color:var(--crit)}
+.rp b{display:block;font-size:14.5px;font-weight:600}
+.rp p{margin:1px 0 0;font-size:13.5px;color:var(--t2);overflow-wrap:anywhere}
+.rp ul{margin:6px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:3px}
+.rp li{font:12.5px/1.4 var(--mono);color:var(--t1);background:var(--fill);padding:4px 8px;border-radius:7px;overflow-wrap:anywhere;width:fit-content;max-width:100%}
+.telling{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 8px}
+
+.klaar{display:flex;gap:14px;align-items:center;padding:18px;border-radius:18px;background:var(--okbg)}
+.klaar .rond{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--ok);color:#fff;flex:none}
+@media (prefers-color-scheme:dark){.klaar .rond{color:#06210f}}
+.klaar b{display:block;font:650 17px var(--disp)}
+.klaar span{font-size:14px;color:var(--t2)}
+
+/* ---------- voorbeeld ---------- */
+.seg{display:inline-flex;padding:3px;border-radius:999px;background:var(--fill)}
+.seg button{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 13px;border-radius:999px;font-size:13px;font-weight:600;color:var(--t2)}
+.seg button.on{background:var(--glass);color:var(--t1);box-shadow:0 0 0 .5px var(--hair),0 2px 6px -2px rgba(0,0,0,.2)}
+.seg button:focus-visible{outline:2px solid var(--acc)}
+.vbbalk{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0}
+.vbbalk .r{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.podium{position:relative;border-radius:18px;background:var(--fill);overflow:hidden;min-height:300px}
+.scherm{position:absolute;left:0;top:0;width:1280px;transform-origin:top left}
+.scherm iframe{width:1280px;height:100%;border:0;display:block;position:relative}
+.toestel{position:absolute;left:50%;top:16px;margin-left:-205px;width:410px;height:800px;border-radius:46px;background:#0b0b0d;padding:10px;box-shadow:0 0 0 1.5px rgba(255,255,255,.14),0 30px 60px -24px rgba(0,0,0,.55);transform-origin:top center}
+.toestel iframe{width:100%;height:100%;border:0;border-radius:36px;display:block;position:relative}
+#kader::before{content:"";position:absolute;left:50%;top:120px;width:26px;height:26px;margin-left:-13px;border-radius:50%;border:2.5px solid var(--fill2);border-top-color:var(--gold);animation:draai .8s linear infinite}
+#kader.geladen::before{display:none}
+#kader.geladen iframe{background:#fff}
+.vbnote{margin:10px 2px 0;font-size:12.5px;color:var(--t2)}
+
+/* ---------- versies ---------- */
+.vs{display:flex;flex-direction:column}
+.v{display:flex;gap:12px;align-items:center;padding:12px 4px;border-top:.5px solid var(--hair);flex-wrap:wrap}
+.v:first-child{border-top:0}
+.v .wat{flex:1;min-width:200px}
+.v .wat b{display:block;font-size:14.5px;font-weight:600}
+.v .wat small{display:block;color:var(--t2);font-size:12.5px;margin-top:1px;overflow-wrap:anywhere}
+.v .wat q{quotes:none;display:block;font-size:13.5px;color:var(--t1);margin-top:3px}
+.v .acts{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+
+/* ---------- venster en melding ---------- */
+.scrim{position:fixed;inset:0;z-index:60;background:rgba(10,8,4,.36);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:grid;place-items:center;padding:20px;animation:vervaag .2s}
+@keyframes vervaag{from{opacity:0}}
+.venster{width:100%;max-width:440px;padding:26px;border-radius:26px;box-shadow:var(--spec),0 0 0 .5px var(--hair),var(--sh2);animation:op .35s cubic-bezier(.32,.72,0,1)}
+.venster h3{margin:0 0 8px;font:680 21px/1.2 var(--disp);letter-spacing:-.02em}
+.venster p{margin:0 0 8px;color:var(--t2);font-size:14.5px}
+.venster .doel{margin:12px 0 4px;padding:12px 14px;border-radius:14px;background:var(--fill)}
+.venster .doel b{display:block;font-size:14.5px}
+.venster .doel span{font:12.5px var(--mono);color:var(--t2);overflow-wrap:anywhere}
+.venster .acts{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;flex-wrap:wrap}
+.toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:80;display:flex;align-items:center;gap:10px;padding:12px 18px;border-radius:999px;background:var(--btn);color:var(--btn-t);font-weight:600;font-size:14px;box-shadow:0 14px 40px -12px rgba(0,0,0,.5);animation:op .3s cubic-bezier(.32,.72,0,1);max-width:calc(100vw - 32px)}
+.toast.b{background:var(--crit);color:#fff}
+
+@media (max-width:920px){
+  .grid{grid-template-columns:1fr}
+  .lijst{position:static;max-height:none}
+  .blok{padding:18px 16px}
+  .kop h2{font-size:22px}
+  .wie span{display:none}
+  .merk small{display:none}
+  .vbbalk .r{margin-left:0}
+}
+@media (max-width:420px){.btn.lg{width:100%}}
+</style>
+</head>
+<body>
+<div id="app"><div class="midden"><div class="laad"></div></div></div>
+<input type="file" id="kies" accept=".html,.htm,text/html" hidden>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
+<script>
+(() => {
+  'use strict';
+  const SB_URL = 'https://rvmvabwxmwgehwsfxbrt.supabase.co';
+  const SB_KEY = 'sb_publishable_2XVBN_EfweQ2BHokfwVf2w_sShErQGY';
+  const FN = SB_URL + '/functions/v1/os-funnel';
+  const $ = (s, r) => (r || document).querySelector(s);
+  const app = $('#app');
+  const h = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const kb = n => n < 1024 ? n + ' bytes' : n < 1048576 ? Math.round(n / 1024) + ' KB' : (n / 1048576).toFixed(1).replace('.', ',') + ' MB';
+  const datum = iso => { try { return new Date(iso).toLocaleString('nl-NL', { timeZone: 'Europe/Amsterdam', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).replace('.', ''); } catch (e) { return ''; } };
+  const I = {
+    upload: '<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>',
+    download: '<path d="M12 4v12M7 11l5 5 5-5"/><path d="M4 18v0a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2"/>',
+    ext: '<path d="M14 5h5v5M19 5l-8 8"/><path d="M18 14v3a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3"/>',
+    check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    warn: '<path d="M12 9v4.5M12 17h.01"/><path d="M10.3 4.3L2.9 17a2 2 0 0 0 1.7 3h14.8a2 2 0 0 0 1.7-3L13.7 4.3a2 2 0 0 0-3.4 0z"/>',
+    x: '<path d="M6 6l12 12M18 6L6 18"/>',
+    file: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9.5 13l-2 2 2 2M14.5 13l2 2-2 2"/>',
+    phone: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
+    desk: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+    back: '<path d="M4 9h10a5 5 0 0 1 0 10H9"/><path d="M8 5L4 9l4 4"/>',
+    eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    uit: '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 8l-4 4 4 4M6 12h10"/>',
+    wijs: '<path d="M4 12h16M13 5l7 7-7 7"/>',
+    bolt: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+  };
+  const ic = (k, s) => `<svg width="${s || 16}" height="${s || 16}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[k] || ''}</svg>`;
+
+  const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'os-auth', detectSessionInUrl: false } });
+  const S = { ik: null, site: 'https://www.salarazimi.nl', max: 1500000, funnels: [], sel: '', up: null, vb: null, dev: innerWidth < 920 ? 'mobiel' : 'desktop', bezig: '' };
+
+  async function api(body) {
+    let t = '';
+    try { const { data } = await sb.auth.getSession(); t = (data && data.session && data.session.access_token) || ''; } catch (e) { }
+    if (!t) return { ok: false, code: 'login' };
+    try {
+      const r = await fetch(FN, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + t, apikey: SB_KEY }, body: JSON.stringify(body) });
+      const j = await r.json().catch(() => null);
+      return j || { ok: false, fout: 'De server gaf geen antwoord (' + r.status + '). Probeer het opnieuw.' };
+    } catch (e) { return { ok: false, fout: 'Geen verbinding met de server. Controleer je internet en probeer het opnieuw.' }; }
+  }
+
+  /* ------------------------------------------------------------ melding en venster */
+  let toastT = null;
+  function toast(tekst, fout) {
+    document.querySelectorAll('.toast').forEach(x => x.remove());
+    const t = document.createElement('div'); t.className = 'toast' + (fout ? ' b' : ''); t.setAttribute('role', 'status');
+    t.innerHTML = (fout ? ic('warn', 16) : ic('check', 16)) + '<span>' + h(tekst) + '</span>';
+    document.body.appendChild(t); clearTimeout(toastT); toastT = setTimeout(() => t.remove(), fout ? 6000 : 3800);
+  }
+  function vraag({ titel, tekst, doel, knop, goud }) {
+    return new Promise(klaar => {
+      const s = document.createElement('div'); s.className = 'scrim';
+      s.innerHTML = `<div class="venster glass" role="dialog" aria-modal="true" aria-label="${h(titel)}"><h3>${h(titel)}</h3>${tekst.map(p => `<p>${p}</p>`).join('')}
+        ${doel ? `<div class="doel"><b>${h(doel[0])}</b><span>${h(doel[1])}</span></div>` : ''}
+        <div class="acts"><button class="btn" data-n>Annuleren</button><button class="btn ${goud ? 'goud' : 'pri'}" data-j>${h(knop)}</button></div></div>`;
+      const sluit = v => { s.remove(); document.removeEventListener('keydown', toets); klaar(v); };
+      const toets = e => { if (e.key === 'Escape') sluit(false); };
+      s.addEventListener('click', e => { if (e.target === s || e.target.closest('[data-n]')) sluit(false); else if (e.target.closest('[data-j]')) sluit(true); });
+      document.addEventListener('keydown', toets); document.body.appendChild(s); $('[data-j]', s).focus();
+    });
+  }
+
+  /* ------------------------------------------------------------ inloggen */
+  function login(melding) {
+    document.title = 'Inloggen · Funnels · Salar Azimi OS';
+    app.innerHTML = `<div class="midden"><div class="kaart glass">
+      <span class="mono"><img src="/os/logo.png" alt=""></span>
+      <h1>Salar Azimi <em>Funnels</em></h1>
+      <p class="s">Log in met je e-mailadres. Je krijgt een inlogcode per mail.</p>
+      <form id="fM"><label for="fE">E-mailadres</label><input class="veld" id="fE" type="email" autocomplete="email" placeholder="naam@bedrijf.nl" required><button class="btn pri lg">Stuur code</button></form>
+      <form id="fC" hidden><label for="fK">Code uit je mail</label><input class="veld code" id="fK" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="••••••••"><button class="btn pri lg">Inloggen</button><button type="button" class="btn kaal" id="fT" style="margin-top:6px">Ander e-mailadres of nieuwe code</button></form>
+      <div class="msg" id="fMsg" role="status"></div><div class="voet">app.salarazimi.nl · alleen voor het team</div></div></div>`;
+    const msg = (t, b) => { const m = $('#fMsg'); m.textContent = t || ''; m.className = 'msg' + (b ? ' b' : ''); };
+    if (melding) msg(melding, true);
+    let mail = '';
+    $('#fM').onsubmit = async e => {
+      e.preventDefault(); mail = $('#fE').value.trim().toLowerCase(); const bt = $('#fM button'); bt.disabled = true; bt.textContent = 'Code wordt verstuurd…';
+      let r = null;
+      try { const res = await fetch(SB_URL + '/functions/v1/os-uitnodiging', { method: 'POST', headers: { 'content-type': 'application/json', apikey: SB_KEY }, body: JSON.stringify({ action: 'code', email: mail, terug: 'funnels' }) }); r = await res.json().catch(() => null); } catch (er) { r = null; }
+      bt.disabled = false; bt.textContent = 'Stuur code';
+      if (!r) return msg('De server is even niet bereikbaar. Probeer het over een minuut opnieuw.', true);
+      if (!r.ok && !r.wacht) return msg(r.fout || 'Er ging iets mis. Probeer het opnieuw.', true);
+      $('#fM').hidden = true; $('#fC').hidden = false; $('#fK').focus();
+      msg(r.wacht ? r.fout : 'Code verstuurd naar ' + mail + '. Hij komt binnen van Salar Azimi. Check ook je spam.');
+    };
+    $('#fT').onclick = () => { $('#fC').hidden = true; $('#fM').hidden = false; $('#fK').value = ''; msg(''); $('#fE').focus(); };
+    $('#fC').onsubmit = async e => {
+      e.preventDefault(); const code = $('#fK').value.replace(/\D/g, ''); if (code.length < 6) return msg('Vul de code uit je mail in.', true);
+      const bt = $('#fC button'); bt.disabled = true;
+      for (const type of ['email', 'magiclink']) { const { error } = await sb.auth.verifyOtp({ email: mail, token: code, type }); if (!error) return laad(); }
+      bt.disabled = false; msg('Deze code klopt niet of is verlopen.', true);
+    };
+    $('#fE').focus();
+  }
+  function geenRecht(r) {
+    document.title = 'Funnels · Salar Azimi OS';
+    app.innerHTML = `<div class="midden"><div class="kaart glass" style="text-align:center">
+      <span class="mono"><img src="/os/logo.png" alt=""></span><h1>Geen toegang tot <em>Funnels</em></h1>
+      <p class="s" style="margin-bottom:8px">Je bent ingelogd${r && r.ik && r.ik.email ? ' als ' + h(r.ik.email) : ''}, maar je mag nog geen funnel-pagina's aanpassen. Vraag Otto of Alexander om dit voor je aan te zetten bij Toegang.</p>
+      <a class="btn pri lg" href="/os">Naar het OS</a><button class="btn kaal" id="uit" style="margin-top:6px">Met een ander account inloggen</button></div></div>`;
+    $('#uit').onclick = async () => { await sb.auth.signOut(); login(); };
+  }
+
+  /* ------------------------------------------------------------ laden */
+  async function laad(stil) {
+    if (!stil) app.innerHTML = '<div class="midden"><div class="laad"></div></div>';
+    const r = await api({ action: 'lijst' });
+    if (r.code === 'login') { try { await sb.auth.signOut(); } catch (e) { } return login(stil ? 'Je sessie is verlopen. Log opnieuw in.' : ''); }
+    if (r.code === 'geen-recht') return geenRecht(r);
+    if (!r.ok) { if (stil) return toast(r.fout || 'Laden lukte niet.', true); app.innerHTML = `<div class="midden"><div class="kaart glass" style="text-align:center"><span class="mono"><img src="/os/logo.png" alt=""></span><h1>Laden lukte niet</h1><p class="s">${h(r.fout || 'Probeer het opnieuw.')}</p><button class="btn pri lg" id="weer">Opnieuw proberen</button></div></div>`; $('#weer').onclick = () => laad(); return; }
+    S.ik = r.ik; S.site = r.site || S.site; S.max = r.max || S.max; S.funnels = r.funnels || [];
+    if (!stil) { const hs = decodeURIComponent(location.hash.slice(1)); S.sel = S.funnels.some(f => f.slug === hs) ? hs : ''; schil(); }
+    tekenLijst(); tekenDetail();
+  }
+  const F = () => S.funnels.find(f => f.slug === S.sel) || null;
+  const liveV = f => (f.versies || []).find(v => v.status === 'live') || null;
+
+  function schil() {
+    document.title = 'Funnels · Salar Azimi OS';
+    const naam = S.ik.naam || S.ik.email || ''; const init = naam.trim().split(/\s+/).map(x => x[0]).slice(0, 2).join('').toUpperCase() || '·';
+    app.innerHTML = `<header class="top"><div class="top-in glass">
+        <a class="merk" href="/os" title="Naar het OS"><img src="/os/logo.png" alt=""><span><b>Funnels</b><small>Salar Azimi OS</small></span></a>
+        <div class="top-r"><div class="wie" title="${h(S.ik.email || '')}"><i>${h(init)}</i><span>${h(naam)}</span></div><button class="btn sm kaal" data-a="uit" title="Uitloggen">${ic('uit', 15)}Uitloggen</button></div>
+      </div></header>
+      <main class="wrap">
+        <section class="intro"><div class="eye">Marketing · salarazimi.nl</div><h1>Funnel-pagina's</h1>
+          <p>Kies de pagina, upload je nieuwe HTML en zet hem live. Alleen de funnel-pagina's in deze lijst kunnen worden aangepast; de rest van de website blijft zoals hij is.</p></section>
+        <div class="grid"><aside class="lijst glass" id="lijst" aria-label="Pagina's"></aside><section class="detail" id="detail"></section></div>
+      </main>`;
+  }
+  function tekenLijst() {
+    const el = $('#lijst'); if (!el) return; let uit = '', groep = null;
+    for (const f of S.funnels) {
+      if (f.groep !== groep) { groep = f.groep; uit += `<h3>${h(groep)}</h3>`; }
+      const lv = liveV(f);
+      uit += `<button class="pg${f.slug === S.sel ? ' on' : ''}" data-a="kies" data-id="${h(f.slug)}" aria-pressed="${f.slug === S.sel}"><span class="st${lv ? ' up' : ''}"></span><span style="min-width:0"><b>${h(f.naam)}</b><small>${h(f.pad)}</small></span>${lv ? '<em>Aangepast</em>' : ''}</button>`;
+    }
+    el.innerHTML = uit || '<div class="leeg">Er staan nog geen pagina\'s in de lijst.</div>';
+  }
+
+  /* ------------------------------------------------------------ detail */
+  function tekenDetail() {
+    const el = $('#detail'); if (!el) return; const f = F();
+    if (!f) { S.vb = null; el.innerHTML = `<div class="glass leeg"><div class="rond">${ic('wijs', 24)}</div><b>Kies eerst een pagina</b>Geef aan welke funnel-pagina je wilt aanpassen. Daarna kun je de huidige HTML downloaden en een nieuwe versie uploaden.</div>`; return; }
+    el.innerHTML = '<div class="glass blok" id="dKop"></div><div class="glass blok" id="dUp"></div><div class="glass blok" id="dVb" hidden></div><div class="glass blok" id="dVs"></div>';
+    tekenKop(); tekenUp(); tekenVb(); tekenVs();
+  }
+  function tekenKop() {
+    const el = $('#dKop'), f = F(); if (!el || !f) return; const lv = liveV(f);
+    el.innerHTML = `<div class="kop"><div class="l"><div class="eye">${h(f.groep)}</div><h2>${h(f.naam)}</h2>
+        <a class="url" href="${h(f.url)}" target="_blank" rel="noopener">${h(f.url.replace('https://', ''))} ${ic('ext', 13)}</a>
+        ${f.uitleg ? `<p>${h(f.uitleg)}</p>` : ''}</div>
+        <span class="chip ${lv ? 'goud' : 'live'}"><i></i>${lv ? 'Live: versie van ' + h(lv.live_door_naam || lv.door_naam || 'het team') + ' · ' + h(datum(lv.live_at || lv.created_at)) : 'Live: originele pagina'}</span></div>
+      <div class="kop"><div class="acts"><a class="btn" href="${h(f.url)}" target="_blank" rel="noopener">${ic('ext', 15)}Bekijk live</a><button class="btn" data-a="download">${ic('download', 15)}Download huidige HTML</button></div></div>`;
+  }
+  function stappen(nu) {
+    return `<div class="stappen">${['Bestand kiezen', 'Controle en voorbeeld', 'Live zetten'].map((t, i) => `<div class="stap${i + 1 === nu ? ' nu' : i + 1 < nu ? ' af' : ''}"><i>${i + 1 < nu ? ic('check', 12) : i + 1}</i>${t}</div>`).join('')}</div>`;
+  }
+  function rapportHtml(R) {
+    const n = k => R.filter(r => r.niveau === k).length; const lo = n('let-op'), ft = n('fout');
+    return `<div class="telling"><span class="chip live"><i></i>${n('ok')} in orde</span>${lo ? `<span class="chip test"><i></i>${lo} om na te kijken</span>` : ''}${ft ? `<span class="chip" style="background:var(--critbg);color:var(--crit)"><i></i>${ft} fout</span>` : ''}</div>
+      <div class="rap">${[...R].sort((a, b) => ({ fout: 0, 'let-op': 1, ok: 2 }[a.niveau] - { fout: 0, 'let-op': 1, ok: 2 }[b.niveau])).map(r => `<div class="rp ${h(r.niveau)}"><span class="ic">${ic(r.niveau === 'ok' ? 'check' : r.niveau === 'fout' ? 'x' : 'warn', 14)}</span><div style="min-width:0"><b>${h(r.naam)}</b><p>${h(r.uitleg || '')}</p>${r.details && r.details.length ? `<ul>${r.details.map(d => `<li>${h(d)}</li>`).join('')}</ul>` : ''}</div></div>`).join('')}</div>`;
+  }
+  function tekenUp() {
+    const el = $('#dUp'), f = F(); if (!el || !f) return; const U = S.up;
+    const kop = `<div class="bt"><h3>Nieuwe versie voor ${h(f.naam)}</h3></div>`;
+    if (!U) {
+      el.innerHTML = `${kop}${stappen(1)}
+        <div class="drop" id="drop" tabindex="0" role="button" aria-label="HTML-bestand kiezen"><span class="rond">${ic('upload', 24)}</span><b>Sleep je HTML-bestand hierheen</b><span>of <u>kies een bestand</u> · alleen .html, maximaal ${h(kb(S.max))}</span></div>
+        <p class="vbnote">Nog geen bestand? Download hierboven eerst de huidige HTML, pas die aan en upload hem hier. Afbeeldingen en video's blijven werken zolang je de adressen laat staan.</p>`;
+      return;
+    }
+    if (U.stap === 'bestand' || U.stap === 'bezig') {
+      const bezig = U.stap === 'bezig';
+      el.innerHTML = `${kop}${stappen(1)}
+        <div class="best"><span class="ico">${ic('file', 20)}</span><div style="min-width:0"><b>${h(U.naam)}</b><small>${h(kb(U.grootte))}</small></div><button class="btn sm" data-a="ander" ${bezig ? 'disabled' : ''}>Ander bestand</button></div>
+        <div class="notitie"><label for="nt">Wat heb je aangepast? (zien anderen in de versielijst)</label><input class="veld" id="nt" maxlength="200" placeholder="Bijvoorbeeld: extra vraag in het formulier, nieuwe kop" value="${h(U.notitie || '')}" ${bezig ? 'disabled' : ''}></div>
+        ${U.fout ? `<div class="melding">${ic('warn', 18)}<div>${h(U.fout)}</div></div>` : ''}
+        <div class="rij"><button class="btn pri lg" data-a="controleer" ${bezig ? 'disabled' : ''}>${bezig ? '<span class="laad kl"></span>Bezig met controleren…' : 'Controleer en bekijk voorbeeld'}</button><span class="uitleg">Er gaat nog niets live. Je ziet eerst de controle en een voorbeeld.</span></div>`;
+      return;
+    }
+    if (U.stap === 'test') {
+      const fout = U.rapport.some(r => r.niveau === 'fout'), lo = U.rapport.filter(r => r.niveau === 'let-op').length;
+      el.innerHTML = `${kop}${stappen(2)}
+        <div class="best"><span class="ico">${ic('file', 20)}</span><div style="min-width:0"><b>${h(U.naam)}</b><small>${h(kb(U.grootte))} · opgeslagen als testversie, nog niet live</small></div><button class="btn sm" data-a="ander">Ander bestand</button></div>
+        <div class="bt" style="margin-top:20px"><h3>Controle</h3></div>
+        ${U.vergeleken === false ? '<p class="sub">De huidige pagina kon niet worden opgehaald, dus een deel van de vergelijking is overgeslagen.</p>' : '<p class="sub">Vergeleken met de pagina die nu live staat.</p>'}
+        ${rapportHtml(U.rapport)}
+        ${fout ? `<div class="melding">${ic('warn', 18)}<div><b>Deze versie kan niet live.</b> Los de fout hierboven op en upload het bestand opnieuw.</div></div>` : ''}
+        <div class="rij"><button class="btn goud lg" data-a="live" data-id="${h(U.id)}" ${fout || S.bezig ? 'disabled' : ''}>${ic('bolt', 16)}Zet live op ${h(f.url.replace('https://www.', ''))}</button><span class="uitleg">${lo ? `Bekijk eerst de ${lo === 1 ? 'opmerking' : lo + ' opmerkingen'} hierboven en het voorbeeld hieronder.` : 'Bekijk het voorbeeld hieronder. Klopt het, zet hem dan live.'}</span></div>`;
+      return;
+    }
+    if (U.stap === 'live') {
+      el.innerHTML = `${kop}${stappen(4)}
+        <div class="klaar"><span class="rond">${ic('check', 22)}</span><div><b>Je versie staat live</b><span>Bezoekers zien hem binnen een minuut op ${h(f.url.replace('https://', ''))}. Niet goed? Zet onder Versies met één klik de vorige terug.</span></div></div>
+        <div class="rij"><a class="btn pri" href="${h(f.url)}" target="_blank" rel="noopener">${ic('ext', 15)}Bekijk live</a><button class="btn" data-a="ander">Nog een versie uploaden</button></div>`;
+    }
+  }
+
+  /* ------------------------------------------------------------ voorbeeld */
+  function tekenVb() {
+    const el = $('#dVb'), f = F(); if (!el || !f) return; const V = S.vb;
+    if (!V) { el.hidden = true; el.innerHTML = ''; return; }
+    el.hidden = false;
+    const src = V.wat === 'live' ? f.url + '?t=' + V.t : V.link;
+    el.innerHTML = `<div class="bt"><h3>Voorbeeld</h3><div class="r"><button class="btn sm kaal" data-a="vbdicht" aria-label="Voorbeeld sluiten">${ic('x', 15)}</button></div></div>
+      <div class="vbbalk"><div class="seg" role="tablist" aria-label="Welke versie"><button class="${V.wat === 'nieuw' ? 'on' : ''}" data-a="vbwat" data-v="nieuw">${h(V.label)}</button><button class="${V.wat === 'live' ? 'on' : ''}" data-a="vbwat" data-v="live">Nu live</button></div>
+        <div class="r"><div class="seg" aria-label="Schermgrootte"><button class="${S.dev === 'mobiel' ? 'on' : ''}" data-a="vbdev" data-v="mobiel">${ic('phone', 14)}Mobiel</button><button class="${S.dev === 'desktop' ? 'on' : ''}" data-a="vbdev" data-v="desktop">${ic('desk', 14)}Desktop</button></div>
+        <a class="btn sm" href="${h(src)}" target="_blank" rel="noopener">${ic('ext', 14)}Open in nieuw tabblad</a></div></div>
+      <div class="podium ${S.dev}" id="podium"><div class="${S.dev === 'mobiel' ? 'toestel' : 'scherm'}" id="kader"><iframe id="vbf" title="Voorbeeld van de pagina" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" src="${h(src)}"></iframe></div></div>
+      <p class="vbnote">${V.wat === 'live' ? 'Dit is de pagina zoals bezoekers hem nu zien.' : 'Dit is je testversie op de echte website, alleen te zien via deze link. Formulieren en meetcodes werken hier echt, dus vul alleen testgegevens in.'}</p>`;
+    const fr = $('#vbf'); if (fr) fr.addEventListener('load', () => { const k = $('#kader'); if (k) k.classList.add('geladen'); });
+    schaal();
+  }
+  function schaal() {
+    const p = $('#podium'), k = $('#kader'); if (!p || !k) return; const w = p.clientWidth; if (!w) return;
+    if (S.dev === 'desktop') { const s = Math.min(1, w / 1280), hoog = Math.max(420, Math.min(760, innerHeight - 220)); k.style.height = (hoog / s) + 'px'; k.style.transform = `scale(${s})`; p.style.height = hoog + 'px'; }
+    else { const s = Math.min(1, (w - 24) / 410, Math.max(.72, (innerHeight - 150) / 832)); k.style.height = ''; k.style.transform = s < 1 ? `scale(${s})` : ''; p.style.height = Math.round(800 * s + 32) + 'px'; }
+  }
+  addEventListener('resize', () => schaal());
+  function toonVb(link, label, scroll) { S.vb = { wat: 'nieuw', link, label, t: Date.now() }; tekenVb(); if (scroll) setTimeout(() => { const e = $('#dVb'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60); }
+
+  /* ------------------------------------------------------------ versies */
+  function tekenVs() {
+    const el = $('#dVs'), f = F(); if (!el || !f) return; const vs = f.versies || [], lv = liveV(f);
+    const rij = v => {
+      const live = v.status === 'live', lo = (v.rapport || []).filter(r => r.niveau !== 'ok').length;
+      return `<div class="v"><div class="wat"><b>${h(datum(v.created_at))} · ${h(v.door_naam || 'onbekend')}</b>${v.notitie ? `<q>${h(v.notitie)}</q>` : ''}<small>${h(kb(v.grootte))}${v.bestandsnaam ? ' · ' + h(v.bestandsnaam) : ''}${lo ? ' · ' + lo + (lo === 1 ? ' opmerking' : ' opmerkingen') + ' bij de controle' : ''}${live && v.live_at ? ' · live sinds ' + h(datum(v.live_at)) : ''}</small></div>
+        <span class="chip ${live ? 'live' : v.status === 'test' ? 'test' : ''}"><i></i>${live ? 'Live' : v.status === 'test' ? 'Test' : 'Eerder live'}</span>
+        <div class="acts"><button class="btn sm" data-a="vbversie" data-id="${h(v.id)}">${ic('eye', 14)}Voorbeeld</button><button class="btn sm" data-a="dlversie" data-id="${h(v.id)}" aria-label="Download deze versie">${ic('download', 14)}</button>${live ? '' : `<button class="btn sm" data-a="live" data-id="${h(v.id)}">Zet live</button>`}</div></div>`;
+    };
+    el.innerHTML = `<div class="bt"><h3>Versies</h3></div><p class="sub">Elke upload blijft bewaard. Je kunt altijd terug naar een eerdere versie of naar de originele pagina.</p>
+      <div class="vs">${vs.map(rij).join('')}
+        <div class="v"><div class="wat"><b>Originele pagina</b><small>De vaste pagina van de website, zonder upload.</small></div><span class="chip ${lv ? '' : 'live'}"><i></i>${lv ? 'Niet actief' : 'Live'}</span>
+          <div class="acts"><a class="btn sm" href="${h(f.url)}?fv=origineel" target="_blank" rel="noopener">${ic('eye', 14)}Bekijk</a>${lv ? `<button class="btn sm" data-a="origineel">${ic('back', 14)}Terug naar origineel</button>` : ''}</div></div></div>`;
+  }
+
+  /* ------------------------------------------------------------ acties */
+  function download(naam, html) {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' })); a.download = naam; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+  }
+  async function kiesBestand(file) {
+    const f = F(); if (!f || !file) return;
+    if (!/\.html?$/i.test(file.name)) return toast('Kies een .html-bestand.', true);
+    if (file.size > S.max) return toast(`Dit bestand is ${kb(file.size)}. Het maximum is ${kb(S.max)}.`, true);
+    let html = ''; try { html = await file.text(); } catch (e) { return toast('Het bestand kon niet worden gelezen.', true); }
+    S.up = { stap: 'bestand', slug: f.slug, naam: file.name, grootte: file.size, html, notitie: '', fout: '' }; S.vb = null; tekenUp(); tekenVb();
+    setTimeout(() => { const n = $('#nt'); if (n) n.focus(); }, 50);
+  }
+  async function controleer() {
+    const f = F(), U = S.up; if (!f || !U || U.stap !== 'bestand') return;
+    U.notitie = ($('#nt') || {}).value || ''; U.stap = 'bezig'; U.fout = ''; tekenUp();
+    const r = await api({ action: 'upload', slug: f.slug, html: U.html, notitie: U.notitie, bestandsnaam: U.naam });
+    if (S.up !== U) return;
+    if (r.code === 'login') return laad(true);
+    if (!r.ok) { U.stap = 'bestand'; U.fout = r.fout || 'Uploaden lukte niet. Probeer het opnieuw.'; return tekenUp(); }
+    S.up = { stap: 'test', slug: f.slug, id: r.id, rapport: r.rapport || [], testlink: r.testlink, naam: U.naam, grootte: U.grootte, vergeleken: r.vergeleken };
+    await laad(true); toonVb(r.testlink, 'Nieuwe versie', false);
+    setTimeout(() => { const e = $('#dUp'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60);
+  }
+  async function zetLive(id) {
+    const f = F(); if (!f || S.bezig) return; const v = (f.versies || []).find(x => x.id === id);
+    const lo = v ? (v.rapport || []).filter(r => r.niveau === 'let-op').length : 0;
+    const ja = await vraag({ titel: 'Deze versie live zetten?', goud: true, knop: 'Zet live',
+      tekst: ['Bezoekers zien deze versie binnen een minuut. De versie die nu live staat blijft bewaard, je kunt altijd terug.', lo ? `<b style="color:var(--warn)">Let op:</b> bij de controle ${lo === 1 ? 'stond 1 opmerking' : 'stonden ' + lo + ' opmerkingen'}.` : ''].filter(Boolean),
+      doel: [f.groep + ' · ' + f.naam, f.url.replace('https://', '')] });
+    if (!ja) return;
+    S.bezig = 'live'; tekenUp();
+    const r = await api({ action: 'live', id }); S.bezig = '';
+    if (!r.ok) { tekenUp(); return toast(r.fout || 'Live zetten lukte niet.', true); }
+    if (S.up && S.up.stap === 'test' && S.up.id === id) S.up = { stap: 'live' };
+    S.vb = null; await laad(true); toast('Staat live. Bezoekers zien dit binnen een minuut.');
+  }
+  async function terugOrigineel() {
+    const f = F(); if (!f) return;
+    const ja = await vraag({ titel: 'Terug naar de originele pagina?', knop: 'Terug naar origineel', tekst: ['De geüploade versie gaat uit en bezoekers zien binnen een minuut weer de vaste pagina van de website. Je uploads blijven bewaard.'], doel: [f.groep + ' · ' + f.naam, f.url.replace('https://', '')] });
+    if (!ja) return;
+    const r = await api({ action: 'origineel', slug: f.slug });
+    if (!r.ok) return toast(r.fout || 'Terugzetten lukte niet.', true);
+    if (S.up && S.up.stap === 'live') S.up = null;
+    await laad(true); toast('De originele pagina staat weer live.');
+  }
+
+  document.addEventListener('click', async e => {
+    const b = e.target.closest('[data-a]'); if (!b) { if (e.target.closest('#drop')) $('#kies').click(); return; }
+    const a = b.dataset.a, f = F();
+    if (a === 'uit') { await sb.auth.signOut(); S.up = null; S.vb = null; return login(); }
+    if (a === 'kies') {
+      if (b.dataset.id === S.sel) return;
+      if (S.up && (S.up.stap === 'bestand' || S.up.stap === 'test') && !(await vraag({ titel: 'Andere pagina kiezen?', knop: 'Andere pagina', tekst: ['Je hebt voor deze pagina een bestand klaarstaan dat nog niet live is. Een testversie blijft bewaard onder Versies.'] }))) return;
+      S.sel = b.dataset.id; S.up = null; S.vb = null; history.replaceState(null, '', '#' + encodeURIComponent(S.sel)); tekenLijst(); tekenDetail();
+      if (innerWidth < 920) setTimeout(() => { const d = $('#detail'); if (d) d.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60);
+      return;
+    }
+    if (!f) return;
+    if (a === 'download') { b.disabled = true; const r = await api({ action: 'huidig', slug: f.slug }); b.disabled = false; if (!r.ok) return toast(r.fout || 'Downloaden lukte niet.', true); download(r.bestandsnaam || f.slug + '.html', r.html); return toast('Gedownload: ' + (r.bestandsnaam || f.slug + '.html')); }
+    if (a === 'ander') { S.up = null; S.vb = null; tekenUp(); tekenVb(); return; }
+    if (a === 'controleer') return controleer();
+    if (a === 'live') return zetLive(b.dataset.id);
+    if (a === 'origineel') return terugOrigineel();
+    if (a === 'vbversie') { const v = (f.versies || []).find(x => x.id === b.dataset.id); if (!v) return; return toonVb(f.url + '?fv=' + v.id, 'Versie van ' + datum(v.created_at), true); }
+    if (a === 'dlversie') { b.disabled = true; const r = await api({ action: 'versie', id: b.dataset.id }); b.disabled = false; if (!r.ok) return toast(r.fout || 'Downloaden lukte niet.', true); return download(r.bestandsnaam || f.slug + '.html', r.versie.html); }
+    if (a === 'vbdicht') { S.vb = null; return tekenVb(); }
+    if (a === 'vbwat' && S.vb) { S.vb.wat = b.dataset.v; S.vb.t = Date.now(); return tekenVb(); }
+    if (a === 'vbdev') { S.dev = b.dataset.v; return tekenVb(); }
+  });
+  document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.id === 'drop') { e.preventDefault(); $('#kies').click(); } if (e.key === 'Enter' && e.target.id === 'nt') { e.preventDefault(); controleer(); } });
+  $('#kies').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; kiesBestand(f); });
+  let sleep = 0;
+  document.addEventListener('dragover', e => { if (!F()) return; e.preventDefault(); const d = $('#drop'); if (d) d.classList.add('over'); clearTimeout(sleep); sleep = setTimeout(() => { const x = $('#drop'); if (x) x.classList.remove('over'); }, 160); });
+  document.addEventListener('drop', e => { if (!F()) return; e.preventDefault(); const d = $('#drop'); if (d) d.classList.remove('over'); const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (!file) return; if (S.up && S.up.stap === 'bezig') return; kiesBestand(file); });
+  addEventListener('beforeunload', e => { if (S.up && S.up.stap === 'bestand') { e.preventDefault(); e.returnValue = ''; } });
+
+  /* ------------------------------------------------------------ start */
+  (async () => {
+    let melding = '';
+    try {
+      const u = new URL(location.href), k = u.searchParams.get('inlog');
+      if (k) { u.searchParams.delete('inlog'); history.replaceState(null, '', u.pathname + (u.search || '') + u.hash); const { error } = await sb.auth.verifyOtp({ token_hash: k, type: 'magiclink' }); if (error) melding = 'De inloglink is al gebruikt of verlopen. Vul je e-mailadres in, dan krijg je een nieuwe code.'; }
+    } catch (e) { }
+    let sessie = null; try { const { data } = await sb.auth.getSession(); sessie = data && data.session; } catch (e) { }
+    if (!sessie) return login(melding);
+    laad();
+  })();
+})();
+</script>
+</body>
+</html>
