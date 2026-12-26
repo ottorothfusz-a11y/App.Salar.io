@@ -14,6 +14,7 @@ window.__OS_SUPA = true;
   'use strict';
   const SB_URL = 'https://rvmvabwxmwgehwsfxbrt.supabase.co';
   const SB_KEY = 'sb_publishable_2XVBN_EfweQ2BHokfwVf2w_sShErQGY';
+  const AUTOMAIL_AFZENDERS = ['alexander@salarazimi.nl']; // alleen deze sessies versturen automatische klantmails
   const BUCKET = 'os-assets';
 
   /* ------------------------------------------------------------ backend */
@@ -349,6 +350,9 @@ window.__OS_SUPA = true;
         try { ok = await B.ready(); } catch (e) { melding = 'Er ging iets mis bij het laden van je account.'; console.error(e); }
         if (ok && B.lid() && B.lid().actief !== false) {
           window.__OS_ROL = B.lid().rol;
+          // Automatische klantmails voor het dashboard (uitnodiging en herinnering) gaan alleen uit vanuit de sessie van de
+          // vaste afzender. Opent een andere eigenaar het OS, dan mailt zijn eigen Gmail dus niet ongemerkt klanten.
+          try { window.__OS_AUTOMAIL_UIT = !AUTOMAIL_AFZENDERS.includes(String((B.email && B.email()) || B.lid().email || '').trim().toLowerCase()); } catch (e) { window.__OS_AUTOMAIL_UIT = true; }
           if (B.lid().rol === 'deelnemer' && location.hash !== '#deelnemer') { location.hash = 'deelnemer'; location.reload(); await new Promise(() => {}); }
           break;
         }
