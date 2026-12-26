@@ -242,20 +242,53 @@ window.__OS_SUPA = true;
     },
   };
   function makeSample(B) {
-    const call = async (prompt, opts) => {
-      const images = [];
-      for (const b of ((opts && opts.images) || []).slice(0, 5)) {
-        const buf = new Uint8Array(await b.arrayBuffer()); let s = '';
-        for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
-        images.push({ type: b.type || 'image/jpeg', data: btoa(s) });
+    // Screenshots van een telefoon zijn vaak meerdere MB per stuk en de server neemt verzoeken tot ongeveer 4,5 MB aan.
+    // Daarom verkleinen we ze hier in de browser (lange zijde hooguit 1568 px, JPEG). Zo passen ook twaalf screenshots
+    // in één verzoek en blijft de tekst goed leesbaar.
+    const MAXN = 12, BUDGET = 3400000; // BUDGET = base64-tekens voor alle afbeeldingen samen
+    const b64 = async (blob) => {
+      const buf = new Uint8Array(await blob.arrayBuffer()); let t = '';
+      for (let i = 0; i < buf.length; i += 0x8000) t += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+      return btoa(t);
+    };
+    const klein = async (blob, rand, kwal) => {
+      let bm = null; try { bm = await createImageBitmap(blob); } catch (e) { return null; }
+      try {
+        const sc = Math.min(1, rand / Math.max(bm.width, bm.height));
+        const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(bm.width * sc)); c.height = Math.max(1, Math.round(bm.height * sc));
+        const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(bm, 0, 0, c.width, c.height);
+        const u = c.toDataURL('image/jpeg', kwal); const d = u.slice(u.indexOf(',') + 1);
+        return d ? { type: 'image/jpeg', data: d } : null;
+      } catch (e) { return null; } finally { try { bm.close(); } catch (e) {} }
+    };
+    const maak = async (blobs) => {
+      const lijst = blobs.slice(-MAXN), per = Math.floor(BUDGET / Math.max(1, lijst.length)), uit = [];
+      for (const b of lijst) {
+        let im = null;
+        for (const [rand, kwal] of [[1568, 0.82], [1568, 0.68], [1280, 0.62], [1024, 0.55]]) { im = await klein(b, rand, kwal); if (!im || im.data.length <= per) break; }
+        if (!im && /^image\/(png|jpeg|gif|webp)$/.test(b.type || '')) { const d = await b64(b); if (d.length <= per) im = { type: b.type, data: d }; } // verkleinen lukte niet: alleen meesturen als hij past
+        if (im && im.data.length <= Math.max(per, 900000)) uit.push(im);
       }
-      const r = await fetch('/api/os-ai', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + B.token() }, body: JSON.stringify({ prompt, images }) });
+      let totaal = uit.reduce((n, x) => n + x.data.length, 0);
+      while (totaal > 4000000 && uit.length > 1) totaal -= uit.shift().data.length; // past het nog niet: de oudste laten vallen
+      return uit;
+    };
+    const call = async (prompt, opts, mode) => {
+      const bron = ((opts && opts.images) || []).filter(Boolean);
+      const images = bron.length ? await maak(bron) : [];
+      if (bron.length && !images.length) throw { code: 'image_rejected' };
+      let r;
+      try {
+        r = await fetch('/api/os-ai', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + B.token() }, body: JSON.stringify({ prompt: String(prompt), images, mode: mode || 'json' }) });
+      } catch (e) { throw { code: 'empty_completion' }; }
       if (r.status === 404 || r.status === 501) throw { code: 'not_granted' };
+      if (r.status === 413) throw { code: 'image_rejected' };
       const j = await r.json().catch(() => null);
-      if (!r.ok || !j) throw { code: (j && j.code) || 'invalid_json' };
+      if (r.status === 401) throw { code: 'session_expired' };
+      if (!r.ok || !j) throw { code: (j && j.code) || (r.status === 504 ? 'empty_completion' : 'invalid_json'), detail: j && j.detail };
       return j.result;
     };
-    return { json: call, limits: async () => ({ images: { maxCount: 5 } }) };
+    return { json: (p, o) => call(p, o, 'json'), text: (p, o) => call(p, o, 'text'), limits: async () => ({ images: { maxCount: MAXN } }) };
   }
   function makeAssets(B) { return { upload: async f => ({ id: await B.upload(f) }) }; }
 
