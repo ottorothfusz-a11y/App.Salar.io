@@ -2,11 +2,16 @@
 // - De live versie staat in Supabase (os_versies), gezet via de knop "Versies" in het OS.
 // - /os?versie=<id> toont een testversie (met een balk bovenaan), alleen via de onraadbare link.
 // - Geen live versie of database onbereikbaar? Dan de vaste basisversie (os-basis.html).
+// - Achter elke versie uit de database komt de losse laag AI-kosten (os/ai-kosten.js): melding met
+//   geschatte kosten bij AI-acties en een kostenoverzicht voor eigenaren. Zo blijft die werken bij elke nieuwe versie.
 const fs = require('fs');
 const path = require('path');
 const SB_URL = 'https://rvmvabwxmwgehwsfxbrt.supabase.co';
 const SB_KEY = 'sb_publishable_2XVBN_EfweQ2BHokfwVf2w_sShErQGY';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+// De knop staat rechtsonder, zodat hij het profielblok linksonder in het OS niet afdekt.
+const AI_KOSTEN = '<style>#osak-knop{left:auto!important;right:12px!important}</style><script src="/os/ai-kosten.js" defer></script>';
+const metAiKosten = (h) => h + AI_KOSTEN;
 
 let basis = null;
 function basisHtml() {
@@ -52,10 +57,10 @@ module.exports = async (req, res) => {
     const h = await uitDb(versie);
     res.setHeader('cache-control', 'no-store');
     if (!h) return res.status(404).send('<!doctype html><meta charset="utf-8"><p style="font-family:sans-serif;padding:40px">Deze testversie bestaat niet (meer).</p>');
-    return res.status(200).send(h.replace(/<head([^>]*)>/i, (m) => `${m}<script>window.__OS_TESTVERSIE=${JSON.stringify(versie)};</script>`));
+    return res.status(200).send(metAiKosten(h.replace(/<head([^>]*)>/i, (m) => `${m}<script>window.__OS_TESTVERSIE=${JSON.stringify(versie)};</script>`)));
   }
   const h = await live();
   res.setHeader('cache-control', h ? 'public, max-age=0, s-maxage=60, stale-while-revalidate=600' : 'no-cache');
   res.setHeader('x-os-bron', h ? 'live' : 'basis');
-  return res.status(200).send(h || basisHtml());
+  return res.status(200).send(h ? metAiKosten(h) : basisHtml());
 };
