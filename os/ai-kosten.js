@@ -1,8 +1,8 @@
 /* Salar Azimi OS · AI-kosten
    Losse laag naast het OS (geladen door api/os.js), zodat hij blijft werken bij elke nieuwe OS-versie.
    1. Melding bij elke zware AI-actie: "gebruikt AI-credits" en daarna de geschatte kosten.
-   2. Knop "AI-kosten" voor eigenaren: overzicht per dag en per persoon.
-   Alleen het team ziet dit (eigenaar, editor, lid). Deelnemers krijgen geen melding, geen knop en geen cijfers.
+   2. Blok "AI-kosten" op het Dashboard voor eigenaren: vandaag, 7 dagen, maand, en een overzicht per persoon en per dag.
+   Alleen het team ziet dit (eigenaar, editor, lid). Deelnemers krijgen geen melding, geen blok en geen cijfers.
    De bedragen zijn schattingen: tokens uit os_runlog maal de prijs in ai_prijzen.
    Alles staat in try/catch: een fout hier mag het OS nooit raken. */
 (function () {
@@ -49,8 +49,6 @@
       '#osak-toasts{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:2147483000;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;max-width:92vw}' +
       '.osak-toast{font:500 13px/1.35 system-ui,-apple-system,Segoe UI,sans-serif;background:#16181d;color:#fff;border:1px solid #2c313a;border-radius:10px;padding:9px 14px;box-shadow:0 6px 24px rgba(0,0,0,.35);opacity:0;transition:opacity .25s;text-align:center}' +
       '.osak-toast.aan{opacity:1}.osak-toast b{color:#ffd27a;font-weight:600}' +
-      '#osak-knop{position:fixed;left:12px;bottom:12px;z-index:2147482999;font:600 12px/1 system-ui,-apple-system,Segoe UI,sans-serif;background:#16181d;color:#fff;border:1px solid #2c313a;border-radius:999px;padding:8px 12px;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.3);opacity:.85}' +
-      '#osak-knop:hover{opacity:1}' +
       '#osak-laag{position:fixed;inset:0;z-index:2147483001;background:rgba(0,0,0,.55);display:flex;align-items:flex-start;justify-content:center;padding:5vh 12px;overflow:auto}' +
       '#osak-paneel{font:400 14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;background:#fff;color:#16181d;border-radius:14px;max-width:640px;width:100%;padding:20px 22px;box-shadow:0 20px 60px rgba(0,0,0,.4)}' +
       '#osak-paneel h2{font-size:18px;margin:0 0 2px}#osak-paneel h3{font-size:13px;margin:18px 0 6px;text-transform:uppercase;letter-spacing:.04em;color:#6b7280}' +
@@ -91,6 +89,7 @@
       var nieuw = laatsteId === undefined ? gelukt : (k.id != null && k.id !== laatsteId);
       if (k.id != null) laatsteId = k.id;
       if (!nieuw) return;
+      ovzAt = 0; kaart();
       var laatste = Number(k.laatste) || 0;
       if (!zwaar && laatste < MELD_VANAF) return;
       toast('AI-credits gebruikt · geschatte kosten <b>' + usd(laatste) + '</b> · jij vandaag <b>' + usd(k.vandaag) + '</b>', 7000);
@@ -155,16 +154,65 @@
   }
   window.OS_AI_KOSTEN = { open: openOverzicht };
 
-  function knop() {
-    if (document.getElementById('osak-knop')) return;
-    stijl();
-    var b = document.createElement('button');
-    b.id = 'osak-knop'; b.type = 'button'; b.textContent = 'AI-kosten';
-    b.title = 'Geschatte kosten van de AI-functies';
-    b.addEventListener('click', openOverzicht);
-    document.body.appendChild(b);
+  /* ------------------------------------------------ blok op het Dashboard */
+  var eigenaar = false, ovz = null, ovzAt = 0, bezig = false;
+  function haalOvz() {
+    if (bezig || (ovz && Date.now() - ovzAt < 120000)) return;
+    bezig = true;
+    rpc('os_ai_kosten_overzicht').then(function (o) {
+      bezig = false;
+      if (o && o.ok) { ovz = o; ovzAt = Date.now(); kaart(); }
+    });
   }
-  // Alleen eigenaren krijgen de knop. Wachten tot er een login is (hooguit ruim twee minuten proberen).
+  function opDashboard() {
+    var a = document.querySelector('#side button.nav.on');
+    return !!(a && a.dataset && a.dataset.go === 'overview');
+  }
+  function tegel(naam, bedrag) {
+    return '<div style="text-align:right"><div style="opacity:.6;font-size:12px">' + naam + '</div>' +
+      '<div style="font-weight:700;font-size:18px;font-variant-numeric:tabular-nums">' + usd(bedrag) + '</div></div>';
+  }
+  // Het OS tekent het Dashboard steeds opnieuw; dit zet het blok dan direct terug, onder de begroeting.
+  function kaart() {
+    try {
+      if (!eigenaar) return;
+      var main = document.getElementById('main'); if (!main) return;
+      var k = document.getElementById('osak-kaart');
+      if (!opDashboard()) { if (k) k.remove(); return; }
+      if (!ovz) { haalOvz(); return; }
+      var html = '<div class="cb" style="display:flex;align-items:center;gap:22px;flex-wrap:wrap">' +
+        '<div style="flex:1 1 200px;min-width:0"><div style="font-weight:600;font-size:15px">AI-kosten</div>' +
+        '<div style="opacity:.6;font-size:12.5px">Geschatte kosten van de AI-functies in het OS, in dollars</div></div>' +
+        tegel('Vandaag', ovz.vandaag) + tegel('7 dagen', ovz.week) + tegel('Deze maand', ovz.maand) +
+        '<button type="button" data-osak-open="1" style="font:inherit;font-size:13px;font-weight:600;border:1px solid rgba(128,128,128,.35);background:transparent;border-radius:999px;padding:7px 13px;cursor:pointer;color:inherit">Per persoon en per dag</button></div>';
+      if (!k) {
+        k = document.createElement('div'); k.id = 'osak-kaart'; k.className = 'card';
+        k.addEventListener('click', function (e) {
+          if (e.target && e.target.closest && e.target.closest('[data-osak-open]')) openOverzicht();
+        });
+      }
+      if (k.__html !== html) { k.innerHTML = html; k.__html = html; }
+      var ph = main.querySelector('.ph');
+      var goed = k.parentNode === main && (ph ? k.previousElementSibling === ph : main.firstElementChild === k);
+      if (!goed) main.insertBefore(k, ph ? ph.nextSibling : main.firstChild);
+      haalOvz();
+    } catch (e) {}
+  }
+  function volg() {
+    var pogingen = 0;
+    var t = setInterval(function () {
+      try {
+        pogingen++;
+        var main = document.getElementById('main'), side = document.getElementById('side');
+        if (!main || !side) { if (pogingen > 60) clearInterval(t); return; }
+        clearInterval(t);
+        new MutationObserver(kaart).observe(main, { childList: true });
+        new MutationObserver(kaart).observe(side, { subtree: true, attributes: true, attributeFilter: ['class'] });
+        kaart();
+      } catch (e) { clearInterval(t); }
+    }, 1000);
+  }
+  // Alleen eigenaren krijgen het blok. Wachten tot er een login is (hooguit ruim twee minuten proberen).
   var n = 0;
   var timer = setInterval(function () {
     try {
@@ -176,7 +224,7 @@
         if (!k || !k.ok) return;
         team = true;
         if (laatsteId === undefined && k.id != null) laatsteId = k.id;
-        if (k.rol === 'eigenaar') knop();
+        if (k.rol === 'eigenaar') { eigenaar = true; volg(); }
       });
     } catch (e) { clearInterval(timer); }
   }, 3000);
