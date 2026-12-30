@@ -80,9 +80,14 @@
       }, ms || 5000);
     } catch (e) {}
   }
-  function naAfloop(zwaar) {
+  var laatsteId;            // id van de laatste AI-actie van deze gebruiker waarvoor al gemeld is
+  function naAfloop(zwaar, gelukt) {
     rpc('os_ai_kosten_mij').then(function (k) {
       if (!k || !k.ok) return;
+      // Alleen melden als er echt een nieuwe AI-actie in het log staat (geweigerde verzoeken kosten niets).
+      var nieuw = laatsteId === undefined ? gelukt : (k.id != null && k.id !== laatsteId);
+      if (k.id != null) laatsteId = k.id;
+      if (!nieuw) return;
       var laatste = Number(k.laatste) || 0;
       if (!zwaar && laatste < MELD_VANAF) return;
       toast('AI-credits gebruikt · geschatte kosten <b>' + usd(laatste) + '</b> · jij vandaag <b>' + usd(k.vandaag) + '</b>', 7000);
@@ -100,7 +105,7 @@
         var body = init && typeof init.body === 'string' ? init.body : '';
         var zwaar = body.length > ZWAAR_VANAF;
         if (zwaar) toast('Deze actie gebruikt <b>AI-credits</b>. De geschatte kosten volgen zo.', 4000);
-        p.then(function () { naAfloop(zwaar); }, function () {});
+        p.then(function (r) { naAfloop(zwaar, !!(r && r.ok)); }, function () {});
       }
     } catch (e) {}
     return p;
@@ -164,7 +169,11 @@
       if (n > 45) return clearInterval(timer);
       if (!document.body || !token()) return;
       clearInterval(timer);
-      rpc('os_ai_kosten_mij').then(function (k) { if (k && k.ok && k.rol === 'eigenaar') knop(); });
+      rpc('os_ai_kosten_mij').then(function (k) {
+        if (!k || !k.ok) return;
+        if (laatsteId === undefined && k.id != null) laatsteId = k.id;
+        if (k.rol === 'eigenaar') knop();
+      });
     } catch (e) { clearInterval(timer); }
   }, 3000);
 })();
