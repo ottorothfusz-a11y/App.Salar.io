@@ -2,6 +2,7 @@
    Losse laag naast het OS (geladen door api/os.js), zodat hij blijft werken bij elke nieuwe OS-versie.
    1. Melding bij elke zware AI-actie: "gebruikt AI-credits" en daarna de geschatte kosten.
    2. Knop "AI-kosten" voor eigenaren: overzicht per dag en per persoon.
+   Alleen het team ziet dit (eigenaar, editor, lid). Deelnemers krijgen geen melding, geen knop en geen cijfers.
    De bedragen zijn schattingen: tokens uit os_runlog maal de prijs in ai_prijzen.
    Alles staat in try/catch: een fout hier mag het OS nooit raken. */
 (function () {
@@ -81,9 +82,11 @@
     } catch (e) {}
   }
   var laatsteId;            // id van de laatste AI-actie van deze gebruiker waarvoor al gemeld is
+  var team = false;         // alleen teamleden (eigenaar, editor, lid) krijgen meldingen; deelnemers zien niets
   function naAfloop(zwaar, gelukt) {
     rpc('os_ai_kosten_mij').then(function (k) {
       if (!k || !k.ok) return;
+      team = true;
       // Alleen melden als er echt een nieuwe AI-actie in het log staat (geweigerde verzoeken kosten niets).
       var nieuw = laatsteId === undefined ? gelukt : (k.id != null && k.id !== laatsteId);
       if (k.id != null) laatsteId = k.id;
@@ -104,7 +107,7 @@
       if (AI_ROUTE.test(u)) {
         var body = init && typeof init.body === 'string' ? init.body : '';
         var zwaar = body.length > ZWAAR_VANAF;
-        if (zwaar) toast('Deze actie gebruikt <b>AI-credits</b>. De geschatte kosten volgen zo.', 4000);
+        if (zwaar && team) toast('Deze actie gebruikt <b>AI-credits</b>. De geschatte kosten volgen zo.', 4000);
         p.then(function (r) { naAfloop(zwaar, !!(r && r.ok)); }, function () {});
       }
     } catch (e) {}
@@ -171,6 +174,7 @@
       clearInterval(timer);
       rpc('os_ai_kosten_mij').then(function (k) {
         if (!k || !k.ok) return;
+        team = true;
         if (laatsteId === undefined && k.id != null) laatsteId = k.id;
         if (k.rol === 'eigenaar') knop();
       });
